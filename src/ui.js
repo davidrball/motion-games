@@ -1,0 +1,144 @@
+// Drawing helpers and widgets shared by every game.
+
+import { sfx } from './audio.js';
+
+export const EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+export const PARTY_COLORS = ['#ff5fa2', '#ffd23f', '#4cc9f0', '#8ac926', '#ff9f1c', '#9b5de5'];
+export const rand = (a, b) => a + Math.random() * (b - a);
+export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+// Emoji are drawn once to an offscreen canvas and reused (much faster than fillText each frame).
+const spriteCache = new Map();
+export function sprite(emoji, radius) {
+  const size = Math.max(4, Math.ceil(radius * 2.4));
+  const key = `${emoji}@${size}`;
+  if (!spriteCache.has(key)) {
+    if (spriteCache.size > 400) spriteCache.clear();
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `${Math.round(size / 1.2)}px ${EMOJI_FONT}`;
+    g.fillText(emoji, size / 2, size / 2 + size * 0.035);
+    spriteCache.set(key, c);
+  }
+  return spriteCache.get(key);
+}
+
+export function drawEmoji(ctx, emoji, x, y, radius, rot = 0) {
+  // Round the size so growing sprites (like an incoming ball) reuse cached canvases.
+  const img = sprite(emoji, Math.max(2, Math.round(radius / 2) * 2));
+  const s = (radius * 2.4) / img.width;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  ctx.drawImage(img, -img.width / 2, -img.height / 2);
+  ctx.restore();
+}
+
+/** Big outlined cartoon text. `size` is in stage units. */
+export function label(ctx, stage, text, x, y, size, color = '#fff', align = 'center') {
+  const u = stage.unit;
+  ctx.save();
+  ctx.font = `bold ${Math.round(size * u)}px "Comic Sans MS", "Chalkboard SE", system-ui, ${EMOJI_FONT}`;
+  ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = size * u * 0.18; ctx.strokeStyle = 'rgba(30, 10, 70, 0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+export function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+/** Soft colorful tint over the camera so game art pops. */
+export function tint(ctx, stage, top = 'rgba(60, 30, 140, 0.35)', bottom = 'rgba(20, 90, 140, 0.25)') {
+  const grad = ctx.createLinearGradient(0, 0, 0, stage.h);
+  grad.addColorStop(0, top); grad.addColorStop(1, bottom);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, stage.w, stage.h);
+}
+
+/** Shrinking time bar across the top of the screen, plus a big 5-4-3-2-1. */
+export function drawTimer(ctx, stage, timeLeft, total) {
+  const { w, h, unit } = stage;
+  const k = Math.max(0, timeLeft / total);
+  const bw = w * 0.5, bx = (w - bw) / 2, by = unit * 3, bh = unit * 3;
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(ctx, bx, by, bw, bh, bh / 2); ctx.fill();
+  ctx.fillStyle = k < 0.15 ? '#ff5fa2' : '#ffd23f'; roundRect(ctx, bx, by, Math.max(bh, bw * k), bh, bh / 2); ctx.fill();
+  const secs = Math.ceil(timeLeft);
+  if (secs <= 5 && secs > 0) {
+    ctx.save(); ctx.globalAlpha = 0.85;
+    label(ctx, stage, String(secs), w / 2, h * 0.5, 30 * (1 + (timeLeft % 1) * 0.3), '#fff');
+    ctx.restore();
+  }
+}
+
+export function confetti(particles, stage, n = 160) {
+  const { w, h, unit } = stage;
+  for (let i = 0; i < n; i++) {
+    particles.push({ x: rand(0, w), y: rand(-h * 0.3, 0), vx: rand(-10, 10) * unit, vy: rand(0, 20) * unit,
+      r: rand(0.8, 1.8) * unit, color: pick(PARTY_COLORS), life: rand(2, 4), confetti: true });
+  }
+}
+
+/** Simple particle list: juice drops, sparkles and confetti. */
+export function updateParticles(list, dt, gravity) {
+  for (const p of list) { p.vy += gravity * (p.confetti ? 0.25 : 1.5) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  return list.filter((p) => p.life > 0);
+}
+export function drawParticles(ctx, list) {
+  for (const p of list) {
+    ctx.globalAlpha = Math.min(1, p.life * 2);
+    ctx.fillStyle = p.color;
+    if (p.confetti) ctx.fillRect(p.x, p.y, p.r * 1.6, p.r);
+    else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/**
+ * A big round button you "press" by holding a hand over it. A ring fills up
+ * while a hand is inside; when it's full the button fires. Kids can't
+ * accidentally trigger it with a quick swipe.
+ */
+export class HoldButton {
+  constructor({ emoji, text = '', x, y, r = 11, holdMs = 1100, color = '#ffd23f', onSelect }) {
+    Object.assign(this, { emoji, text, x, y, r, holdMs, color, onSelect });
+    this.progress = 0; this.hover = false; this.fired = false;
+  }
+
+  /** x, y are fractions of the screen; r is in stage units. */
+  center(stage) { return { x: this.x * stage.w, y: this.y * stage.h, r: this.r * stage.unit }; }
+
+  update(dt, hands, stage) {
+    const c = this.center(stage);
+    const reach = stage.unit * 3;   // a little forgiveness around the edge
+    this.hover = hands.segments().some((s) => Math.hypot(s.b.x - c.x, s.b.y - c.y) < c.r + reach);
+    if (this.fired) return;
+    const was = this.progress;
+    this.progress = this.hover ? Math.min(1, this.progress + (dt * 1000) / this.holdMs) : Math.max(0, this.progress - dt * 2);
+    if (this.hover && was === 0) sfx.tick();
+    if (this.progress >= 1) { this.fired = true; sfx.cheer(); this.onSelect?.(); }
+  }
+
+  reset() { this.progress = 0; this.fired = false; }
+
+  draw(ctx, stage, now) {
+    const { x, y, r } = this.center(stage);
+    const u = stage.unit;
+    const bob = this.hover ? 1.08 : 1 + Math.sin(now / 600 + this.x * 10) * 0.03;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = u * 0.8;
+    ctx.beginPath(); ctx.arc(x, y, r * bob, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (this.progress > 0) {
+      ctx.strokeStyle = this.color; ctx.lineWidth = u * 2.2; ctx.lineCap = 'round';
+      ctx.shadowColor = this.color; ctx.shadowBlur = u * 3;
+      ctx.beginPath(); ctx.arc(x, y, r * bob + u * 1.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * this.progress); ctx.stroke();
+    }
+    ctx.restore();
+    drawEmoji(ctx, this.emoji, x, y, r * 0.72 * bob);
+    if (this.text) label(ctx, stage, this.text, x, y + r + u * 5, Math.max(4, this.r * 0.42));
+  }
+}

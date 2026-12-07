@@ -3,20 +3,25 @@
 
 export const HAND_COLORS = { left: '#ff5fa2', right: '#ffd23f' };
 const TRAIL_MS = 180;
-const STALE_MS = 120;   // a hand we haven't seen this recently is "not there"
+const STALE_MS = 120;   // segments older than this aren't treated as a swipe
+const HOLD_MS = 250;    // how long a briefly-lost hand stays on screen
 
 export class Hands {
   constructor(stage) {
     this.stage = stage;
     this.sides = {
-      left: { trail: [], prev: null, pos: null, speed: 0 },
-      right: { trail: [], prev: null, pos: null, speed: 0 },
+      left: { trail: [], prev: null, pos: null, lastSeen: null, speed: 0 },
+      right: { trail: [], prev: null, pos: null, lastSeen: null, speed: 0 },
     };
   }
 
   update(pose, now) {
     // The camera runs slower than the screen; only advance when there's a new pose.
-    if (pose && pose.time === this.lastPoseTime) return;
+    if (pose && pose.time === this.lastPoseTime) {
+      // No new camera frame: just let held hands expire.
+      for (const s of Object.values(this.sides)) if (s.pos && now - s.pos.t > HOLD_MS) { s.pos = s.prev = null; }
+      return;
+    }
     this.lastPoseTime = pose?.time;
     for (const side of ['left', 'right']) {
       const s = this.sides[side];
@@ -26,9 +31,12 @@ export class Hands {
         const p = this.stage.toScreen(h);
         s.pos = { ...p, t: now };
         s.trail.push(s.pos);
+      } else if (s.lastSeen && now - s.lastSeen.t < HOLD_MS) {
+        s.pos = s.lastSeen;   // brief dropout: keep the hand where it was for a moment
       } else {
         s.pos = null;
       }
+      if (h && h.visibility > 0.4) s.lastSeen = s.pos;
       while (s.trail.length && now - s.trail[0].t > TRAIL_MS) s.trail.shift();
       if (s.prev && s.pos) {
         const dt = Math.max(1, s.pos.t - s.prev.t) / 1000;
@@ -63,7 +71,7 @@ export class Hands {
         ctx.beginPath(); ctx.moveTo(trail[i - 1].x, trail[i - 1].y); ctx.lineTo(trail[i].x, trail[i].y); ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      if (pos && now - pos.t < STALE_MS) {
+      if (pos && now - pos.t < HOLD_MS) {
         ctx.shadowColor = HAND_COLORS[side]; ctx.shadowBlur = u * 4;
         ctx.fillStyle = HAND_COLORS[side];
         ctx.beginPath(); ctx.arc(pos.x, pos.y, u * radius, 0, Math.PI * 2); ctx.fill();

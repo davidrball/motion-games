@@ -11,6 +11,8 @@ import { PromptBox } from './coach.js';
 import { unlockAudio } from './audio.js';
 import { BodyCheck } from './scenes/bodycheck.js';
 import { FruitGame } from './scenes/fruit.js';
+import { GoalieGame } from './scenes/goalie.js';
+import { Menu } from './scenes/menu.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -29,13 +31,16 @@ const app = {
 app.hands = new Hands(app.stage);
 
 const SCENES = {
+  menu: () => new Menu(app),
   fruit: () => new FruitGame(app),
+  goalie: () => new GoalieGame(app),
   check: () => new BodyCheck(app),
 };
 const sceneCache = {};
+app.setScene = (name) => setScene(name);
 
 function setScene(name) {
-  if (!SCENES[name]) name = 'fruit';
+  if (!SCENES[name]) name = 'menu';
   app.scene?.exit?.();
   app.scene = sceneCache[name] ||= SCENES[name]();
   app.sceneName = name;
@@ -59,7 +64,7 @@ async function start() {
     await fillCameraList();
     $('start').classList.add('gone');
     goFullscreen();
-    setScene(location.hash.slice(1) || 'fruit');
+    setScene(location.hash.slice(1) || 'menu');
   } catch (err) {
     console.error(err);
     $('start-msg').innerHTML = friendlyError(err);
@@ -107,7 +112,9 @@ addEventListener('keydown', (e) => {
     return location.reload();
   }
   if (!started) return;
+  if (k === 'h' || k === 'escape') return setScene('menu');
   if (k === '1') return setScene('fruit');
+  if (k === '2') return setScene('goalie');
   if (k === '0') return setScene('check');
   if (k === 's' && app.sceneName === 'check') { app.settings.skeleton = !app.settings.skeleton; return; }
   app.scene?.onKey?.(k);

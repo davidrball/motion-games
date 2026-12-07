@@ -148,15 +148,24 @@ export class PoseTracker {
  * After mirroring, the player's right hand appears on the right of the screen.
  */
 function handPoints(p) {
-  const hand = (wrist, index, elbow) => {
-    const w = p[wrist], f = p[index], e = p[elbow];
-    // Extend from the wrist along the forearm direction by a little (15% of forearm length).
-    const dx = w.x - e.x, dy = w.y - e.y;
-    const x = (w.x + f.x) / 2 + dx * 0.15, y = (w.y + f.y) / 2 + dy * 0.15;
-    return { x, y, visibility: Math.min(w.visibility, e.visibility) };
+  const hand = (wrist, index, elbow, shoulder) => {
+    const w = p[wrist], f = p[index], e = p[elbow], sh = p[shoulder];
+    if (w.visibility > 0.35) {
+      // Normal case: between wrist and fingertip, nudged a little further along the forearm.
+      const dx = w.x - e.x, dy = w.y - e.y;
+      return { x: (w.x + f.x) / 2 + dx * 0.15, y: (w.y + f.y) / 2 + dy * 0.15, visibility: w.visibility };
+    }
+    if (e.visibility > 0.5 && sh.visibility > 0.5) {
+      // Wrist lost (often an outstretched arm near the edge of the frame or against a
+      // busy background). Arms reaching for something are nearly straight, so carry
+      // the upper-arm line on past the elbow to guess where the hand is.
+      const dx = e.x - sh.x, dy = e.y - sh.y;
+      return { x: e.x + dx * 1.15, y: e.y + dy * 1.15, visibility: 0.5, estimated: true };
+    }
+    return { x: w.x, y: w.y, visibility: w.visibility };
   };
   return {
-    left: hand(LM.LEFT_WRIST, LM.LEFT_INDEX, LM.LEFT_ELBOW),
-    right: hand(LM.RIGHT_WRIST, LM.RIGHT_INDEX, LM.RIGHT_ELBOW),
+    left: hand(LM.LEFT_WRIST, LM.LEFT_INDEX, LM.LEFT_ELBOW, LM.LEFT_SHOULDER),
+    right: hand(LM.RIGHT_WRIST, LM.RIGHT_INDEX, LM.RIGHT_ELBOW, LM.RIGHT_SHOULDER),
   };
 }

@@ -58,5 +58,11 @@ export const sfx = {
     notes.forEach((f, i) => tone(f, { type: 'square', at: i * 0.14, dur: i === notes.length - 1 ? 0.7 : 0.16, vol: 0.09 }));
     noise({ at: 0.85, dur: 1.2, vol: 0.12, from: 2000, to: 6000, q: 0.5 });   // "applause"-ish shimmer
   },
+  kick() { tone(150, { slideTo: 50, dur: 0.15, vol: 0.5 }); noise({ dur: 0.06, vol: 0.2, from: 600, to: 300 }); },
+  save() {
+    tone(220, { slideTo: 80, dur: 0.12, vol: 0.5 }); noise({ dur: 0.1, vol: 0.3, from: 2000, to: 500 });
+    [659, 880, 1047, 1319].forEach((f, i) => tone(f, { type: 'triangle', at: 0.05 + i * 0.07, dur: 0.25, vol: 0.18 }));
+  },
+  goal() { [392, 349, 330].forEach((f, i) => tone(f, { type: 'triangle', at: i * 0.12, dur: 0.2, vol: 0.12 })); },
   tick() { tone(1200, { dur: 0.05, vol: 0.08, type: 'square' }); },
 };

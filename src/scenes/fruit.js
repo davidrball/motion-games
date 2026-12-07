@@ -8,12 +8,12 @@ import { distToSegment } from '../hands.js';
 import { sfx } from '../audio.js';
 import { coach } from '../coach.js';
 import { drawSkeleton } from './bodycheck.js';
+import { sprite, rand, pick, label, drawTimer, confetti, HoldButton } from '../ui.js';
 
 const ROUND_SECONDS = Number(new URLSearchParams(location.search).get('round')) || 60;
 const FRUIT_RADIUS = 7.5;      // in stage units (1 unit = 1% of the short screen side)
 const HAND_RADIUS = 4;
 const GRAVITY = 0.6;           // fraction of screen height per second²: low = floaty
-const EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 
 const FRUITS = [
   { e: '🍉', juice: '#ff3b5c' }, { e: '🍎', juice: '#ff4d4d' }, { e: '🍊', juice: '#ff9f1c' },
@@ -23,37 +23,19 @@ const FRUITS = [
 ];
 const CHEERS = ['Yummy!', 'Wow!', 'Super!', 'Splat!', 'Amazing!', 'Juicy!', 'Awesome!', 'Yay!'];
 
-const rand = (a, b) => a + Math.random() * (b - a);
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-
-// Emoji are drawn once to an offscreen canvas and reused (much faster than fillText each frame).
-const spriteCache = new Map();
-function sprite(emoji, radius) {
-  const size = Math.ceil(radius * 2.4);
-  const key = `${emoji}@${size}`;
-  if (!spriteCache.has(key)) {
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    const g = c.getContext('2d');
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `${Math.round(radius * 2)}px ${EMOJI_FONT}`;
-    g.fillText(emoji, size / 2, size / 2 + radius * 0.08);
-    spriteCache.set(key, c);
-  }
-  return spriteCache.get(key);
-}
-
 export class FruitGame {
   constructor(app) {
     this.app = app;
     this.best = Number(localStorage.getItem('fruit.best') || 0);
     this.showSkeleton = false;
+    this.home = new HoldButton({ emoji: '🏠', text: 'Home', x: 0.12, y: 0.8, r: 6.5, onSelect: () => app.setScene('menu') });
   }
 
   get stage() { return this.app.stage; }
 
   enter() {
     this.stage.videoAlpha = 0.75;
+    this.home.reset();
     this.reset('ready');
   }
 
@@ -113,6 +95,7 @@ export class FruitGame {
         this.spawnT = 1.5 - progress * 0.6;
       }
     }
+    if (this.state !== 'play') this.home.update(dt, this.app.hands, this.stage);
     if (this.state === 'done' && now - this.doneAt > 2500 && !this.fruits.some((f) => f.button)) {
       this.spawnButton('Slice to play again!', 0.68);
     }
@@ -148,13 +131,13 @@ export class FruitGame {
   toss() {
     const { w, h, unit } = this.stage;
     const r = unit * FRUIT_RADIUS * rand(0.9, 1.15);
-    const x = rand(0.15, 0.85) * w;
+    const x = rand(0.12, 0.88) * w;
     const apex = rand(0.15, 0.42) * h;
     const y = h + r;
     const g = GRAVITY * h;
     const vy = -Math.sqrt(2 * g * (y - apex));
     const flight = (2 * -vy) / g;
-    const vx = (rand(0.3, 0.7) * w - x) / flight;
+    const vx = (rand(0.25, 0.75) * w - x) / flight;
     this.fruits.push({ ...pick(FRUITS), x, y, vx, vy, r, rot: rand(-0.5, 0.5), spin: rand(-1.5, 1.5) });
     sfx.launch();
   }
@@ -197,13 +180,7 @@ export class FruitGame {
     this.newBest = this.score > this.best;
     if (this.newBest) { this.best = this.score; localStorage.setItem('fruit.best', String(this.best)); }
     sfx.fanfare();
-    // Confetti!
-    const { w, h, unit } = this.stage;
-    const colors = ['#ff5fa2', '#ffd23f', '#4cc9f0', '#8ac926', '#ff9f1c', '#9b5de5'];
-    for (let i = 0; i < 160; i++) {
-      this.particles.push({ x: rand(0, w), y: rand(-h * 0.3, 0), vx: rand(-10, 10) * unit, vy: rand(0, 20) * unit,
-        r: rand(0.8, 1.8) * unit, color: pick(colors), life: rand(2, 4), confetti: true });
-    }
+    confetti(this.particles, this.stage);
   }
 
   popup(text, x, y, color, size) { this.popups.push({ text, x, y, color, size, life: 1.1 }); }
@@ -261,6 +238,7 @@ export class FruitGame {
     }
     ctx.globalAlpha = 1;
 
+    if (this.state !== 'play') this.home.draw(ctx, this.stage, now);
     this.app.hands.draw(ctx, now, { radius: HAND_RADIUS });
 
     for (const p of this.popups) {
@@ -277,17 +255,7 @@ export class FruitGame {
     if (this.state === 'play') {
       // Score: a fruit icon and a big number.
       this.label(ctx, `🍉 ${this.score}`, unit * 14, unit * 9, 8, '#fff', 'left');
-      // Time bar across the top.
-      const k = Math.max(0, this.timeLeft / ROUND_SECONDS);
-      const bw = w * 0.5, bx = (w - bw) / 2, by = unit * 3, bh = unit * 3;
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(ctx, bx, by, bw, bh, bh / 2); ctx.fill();
-      ctx.fillStyle = k < 0.15 ? '#ff5fa2' : '#ffd23f'; roundRect(ctx, bx, by, Math.max(bh, bw * k), bh, bh / 2); ctx.fill();
-      const secs = Math.ceil(this.timeLeft);
-      if (secs <= 5) {
-        ctx.globalAlpha = 0.85;
-        this.label(ctx, String(secs), w / 2, h * 0.5, 30 * (1 + (this.timeLeft % 1) * 0.3), '#fff');
-        ctx.globalAlpha = 1;
-      }
+      drawTimer(ctx, this.stage, this.timeLeft, ROUND_SECONDS);
     }
     if (this.state === 'done') {
       const pop = Math.min(1, this.stateT * 3);
@@ -299,20 +267,5 @@ export class FruitGame {
       this.label(ctx, `Best: ${this.best}`, w - unit * 4, unit * 6, 4.5, 'rgba(255,255,255,0.8)', 'right');
   }
 
-  label(ctx, text, x, y, size, color = '#fff', align = 'center') {
-    const u = this.stage.unit;
-    ctx.save();
-    ctx.font = `bold ${Math.round(size * u)}px "Comic Sans MS", "Chalkboard SE", system-ui, ${EMOJI_FONT}`;
-    ctx.textAlign = align; ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round'; ctx.lineWidth = size * u * 0.18; ctx.strokeStyle = 'rgba(30, 10, 70, 0.9)';
-    ctx.strokeText(text, x, y);
-    ctx.fillStyle = color; ctx.fillText(text, x, y);
-    ctx.restore();
-  }
-}
-
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  label(ctx, text, x, y, size, color, align) { label(ctx, this.stage, text, x, y, size, color, align); }
 }
