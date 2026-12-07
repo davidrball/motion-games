@@ -14,7 +14,7 @@ nothing is uploaded) turns their body into the controller.
 4. Double-click **`play.bat`**. It starts a small local server and opens the game
    in your default browser (Chrome or Edge work best).
 5. Press **Start**, allow the camera, and stand 6 to 12 feet back.
-6. Pick a game from the picture menu by holding a hand over it. In each game, hold a hand on 🏠 to go back.
+6. Pick a game from the picture menu by holding a hand over it. In every game, hold a hand on the 🏠 Quit button in the top-left corner for about two seconds to go back to the menu.
 
 ## Games
 
