@@ -82,9 +82,20 @@ export class GoalieGame {
       { x: cx + side * sw * rand(0.3, 0.8), y: P[LM.NOSE].y - swy * rand(0.7, 1.1) },   // up high
       { x: cx + side * sw * rand(1.0, 1.4), y: hy + swy * rand(0.0, 0.3) },    // down low
     ];
-    const t = this.app.hands.mapPoint(pose, pick(spots));
-    // Stay on screen (and inside the goal posts).
-    return { x: Math.min(w * 0.86, Math.max(w * 0.14, t.x)), y: Math.min(h * 0.82, Math.max(h * 0.16, t.y)) };
+    const clampToGoal = (t) => ({ x: Math.min(w * 0.86, Math.max(w * 0.14, t.x)), y: Math.min(h * 0.84, Math.max(h * 0.18, t.y)) });
+    // Mix shots near the body with shots anywhere in the goal, including the corners
+    // and edges (you step for those). Later in the round, more go wide.
+    const progress = 1 - this.timeLeft / ROUND_SECONDS;
+    if (Math.random() < 0.35 - progress * 0.15) return clampToGoal(this.app.hands.mapPoint(pose, pick(spots)));
+    const wide = [
+      { x: rand(0.14, 0.24), y: rand(0.18, 0.3) }, { x: rand(0.76, 0.86), y: rand(0.18, 0.3) },   // top corners
+      { x: rand(0.14, 0.24), y: rand(0.7, 0.84) }, { x: rand(0.76, 0.86), y: rand(0.7, 0.84) },   // bottom corners
+      { x: rand(0.14, 0.2), y: rand(0.35, 0.65) }, { x: rand(0.8, 0.86), y: rand(0.35, 0.65) },   // left and right edges
+      { x: rand(0.35, 0.65), y: rand(0.18, 0.26) },                                              // high in the middle
+      { x: rand(0.14, 0.86), y: rand(0.18, 0.84) },                                              // anywhere
+    ];
+    const t = pick(wide);
+    return clampToGoal({ x: t.x * w, y: t.y * h });
   }
 
   kick(pose, now) {
