@@ -10,7 +10,7 @@ export class Menu {
       game('🍉', 'Fruit', 0.3, 0.42, '#ff5fa2', 'fruit'),
       game('⚽', 'Goalie', 0.7, 0.42, '#4cc9f0', 'goalie'),
       game('🫧', 'Bubbles', 0.3, 0.76, '#9b5de5', 'bubbles'),
-      game('🐸', 'Jump', 0.7, 0.76, '#8ac926', 'jump'),
+      game('🦊', 'Fox Run', 0.7, 0.76, '#ff8c2a', 'run'),
     ];
     this.players = new HoldButton({ emoji: '👤', text: '1 player', x: 0.9, y: 0.16, r: 5.5, color: '#ffd23f', repeat: true,
       onSelect: () => app.setPlayers(app.settings.players === 1 ? 2 : 1) });

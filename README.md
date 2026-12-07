@@ -21,10 +21,14 @@ nothing is uploaded) turns their body into the controller.
 - **Fruit Splat** (key `1`): big, slow fruit get tossed up; touch them with either hand to slice them. No bombs, no lives, no way to lose. Slice the watermelon to start and to play again. The best score is remembered.
 - **Goalie** (key `2`): friendly animals kick soccer balls at you. A glowing ring shows where each ball is going; put a hand there to make a save. Misses just shake the net.
 - **Bubbles** (key `3`): bubbles float up from the floor; pop them with any part of your body (hands, head, elbows, knees, feet). Some have little creatures inside that float away when you set them free.
-- **Jump** (key `4`): logs roll in along the ground (jump!) and birds fly in at head height (duck!). A big "JUMP!" or "DUCK!" and a sound warn about a second before each one arrives. The game learns how tall you are while you stand normally, so stand still for a moment at the start. Needs your whole body in view.
+- **Fox Run** (key `4`): a little fox runs down a forest path into the screen and your body steers it. Jump over logs, duck under birds, and lean or step left and right to dodge mushrooms and grab stars. Every obstacle is announced early ("JUMP!", "DUCK!", "MOVE!") and misses are just a bonk. A small mirror picture of the camera sits in the corner. It learns where "the middle" and your normal height are while you wait to start, so stand still for a moment first. Needs your whole body in view.
 - **Body check** (key `0`): the camera with a skeleton overlay, for setting up the room.
 
 On Mac/Linux run `python3 serve.py` instead.
+
+## Reach zone
+
+Hands are mapped relative to each player's own body, not straight from the camera picture. Near the body the glowing hand sits right on your hand, but movement further out is stretched, so a comfortable reach to the side or up lands on the edge of the screen. It works the same at 6 or 12 feet and for small and big players. Press **B** to turn it off and compare.
 
 ## Two players
 
@@ -43,8 +47,9 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | 1 | Fruit Splat |
 | 2 | Goalie |
 | 3 | Bubbles |
-| 4 | Jump |
+| 4 | Fox Run |
 | P | Switch between 1 and 2 players |
+| B | Reach zone on/off |
 | 0 | Body check (skeleton view) |
 | R | Start a new round right away |
 | F | Fullscreen on/off |
@@ -67,7 +72,7 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/pose.js`: webcam + MediaPipe Pose Landmarker, One Euro smoothing, mirrored coordinates, hand "cursors"
 - `src/stage.js`: full-screen canvas that draws the mirrored camera and maps pose points to the screen
 - `src/main.js`: app shell (start screen, frame loop, keys, switching between games)
-- `src/hands.js`: hand trails and the swipe segments games use for hit tests
+- `src/hands.js`: hand trails, the body-relative reach zone, and the swipe segments games use for hit tests
 - `src/audio.js`: synthesized sound effects (no audio files)
 - `src/coach.js`: "step back" / "move to the middle" prompts
 - `src/ui.js`: shared drawing helpers and the hold-to-press button
@@ -75,7 +80,7 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/scenes/fruit.js`: Fruit Splat
 - `src/scenes/goalie.js`: Goalie
 - `src/scenes/bubbles.js`: Bubbles
-- `src/scenes/jump.js`: Jump & Duck
+- `src/scenes/run.js`: Fox Run
 - `src/photo.js`: action photos and the end-of-round screen
 - `src/scenes/bodycheck.js`: skeleton view
 - `vendor/mediapipe/`: `@mediapipe/tasks-vision` 1.3.0 (Apache 2.0)
@@ -87,5 +92,6 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 1. ✅ Camera and skeleton foundation
 2. ✅ Fruit Splat: fruit slicing for little kids (big, slow fruit, no way to lose)
 3. ✅ Picture menu (hold a hand to pick) and Goalie
-4. ✅ Bubbles, Jump & Duck, two players, action photos
-5. Bowling, tennis, more
+4. ✅ Bubbles, two players, action photos
+5. ✅ Reach zone for the screen edges; Fox Run replaces Jump & Duck
+6. Bowling, tennis, more

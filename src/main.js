@@ -14,7 +14,7 @@ import { FruitGame } from './scenes/fruit.js';
 import { GoalieGame } from './scenes/goalie.js';
 import { Menu } from './scenes/menu.js';
 import { BubbleGame } from './scenes/bubbles.js';
-import { JumpGame } from './scenes/jump.js';
+import { RunGame } from './scenes/run.js';
 import { PhotoBooth } from './photo.js';
 
 const $ = (id) => document.getElementById(id);
@@ -36,6 +36,7 @@ const app = {
 };
 app.hands = new Hands(app.stage);
 app.photos = new PhotoBooth(app.stage);
+app.hands.reach = localStorage.getItem('reach') !== '0';
 
 app.setPlayers = async (n) => {
   app.settings.players = n;
@@ -48,7 +49,7 @@ const SCENES = {
   fruit: () => new FruitGame(app),
   goalie: () => new GoalieGame(app),
   bubbles: () => new BubbleGame(app),
-  jump: () => new JumpGame(app),
+  run: () => new RunGame(app),
   check: () => new BodyCheck(app),
 };
 const sceneCache = {};
@@ -132,7 +133,8 @@ addEventListener('keydown', (e) => {
   if (k === '1') return setScene('fruit');
   if (k === '2') return setScene('goalie');
   if (k === '3') return setScene('bubbles');
-  if (k === '4') return setScene('jump');
+  if (k === '4') return setScene('run');
+  if (k === 'b') { app.hands.reach = !app.hands.reach; localStorage.setItem('reach', app.hands.reach ? '1' : '0'); return; }
   if (k === 'p') return app.setPlayers(app.settings.players === 1 ? 2 : 1);
   if (k === '0') return setScene('check');
   if (k === 's' && app.sceneName === 'check') { app.settings.skeleton = !app.settings.skeleton; return; }
@@ -169,7 +171,7 @@ function frame(now) {
     const v = tracker.video;
     $('debug-text').textContent =
       `tracking ${tracker.fps.toFixed(0)} fps · model ${tracker.model} (${tracker.delegate}) · camera ${v.videoWidth}×${v.videoHeight}` +
-      ` · ${tracker.poses.length} of ${app.settings.players} player(s) found`;
+      ` · ${tracker.poses.length} of ${app.settings.players} player(s) found · reach zone ${app.hands.reach ? 'on' : 'off'}`;
   }
 }
 requestAnimationFrame(frame);

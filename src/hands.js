@@ -11,11 +11,68 @@ const TRAIL_MS = 180;
 const STALE_MS = 120;   // segments older than this aren't treated as a swipe
 const HOLD_MS = 250;    // how long a briefly-lost hand stays on screen
 
+// Reach zone: how far a comfortable reach is, in "body sizes" from the shoulders.
+// A reach this far maps to the edge of the screen, so nobody has to lunge.
+const REACH_SIDE = 1.5;
+const REACH_UP = 1.7;
+const REACH_DOWN = 1.5;
+const EDGE_MARGIN = 0.04;   // fraction of the screen kept free at the edges
+const MAX_GAIN = 6;         // never stretch hand movement more than this (it stretches jitter too)
+
 export class Hands {
   constructor(stage) {
     this.stage = stage;
     this.hands = new Map();   // "player:side" -> hand state
+    this.bodies = new Map();  // player -> smoothed body size, for the reach zone
     this.lastTime = null;
+    this.reach = true;        // body-relative reach zone on/off (B key)
+  }
+
+  /**
+   * Map a hand to the screen. Without the reach zone this is just where the hand
+   * is in the (mirrored) camera picture. With it, hand movement away from the
+   * shoulders is stretched so a comfortable reach lands at the screen edge.
+   * (The "physical interaction zone" idea from Kinect-era games.) The stretch is
+   * worked out separately for each direction, so a player standing off to one
+   * side can still reach both edges.
+   */
+  _toScreen(pose, h) {
+    const stage = this.stage;
+    const raw = stage.toScreen(h);
+    if (!this.reach) return raw;
+    const P = pose.points;
+    const ls = stage.toScreen(P[11]), rs = stage.toScreen(P[12]);
+    const sx = (ls.x + rs.x) / 2, sy = (ls.y + rs.y) / 2;
+    // Body size: shoulder width, or 0.8x torso length if that's bigger (it stays
+    // steadier when someone turns sideways). Smoothed so the stretch doesn't wobble.
+    let size = Math.hypot(ls.x - rs.x, ls.y - rs.y);
+    if (P[23].visibility > 0.5 && P[24].visibility > 0.5) {
+      const hy = (stage.toScreen(P[23]).y + stage.toScreen(P[24]).y) / 2;
+      size = Math.max(size, (hy - sy) * 0.8);
+    }
+    const prev = this.bodies.get(pose.id);
+    size = prev ? prev + (size - prev) * 0.1 : size;
+    this.bodies.set(pose.id, size);
+    if (size < 5) return raw;
+
+    // Near the body the cursor stays right on the hand; only the part of the
+    // reach beyond `inner` is stretched, so that `reach` lands on `edge`.
+    const stretch = (d, edge, reach) => {
+      const inner = 0.6 * size, sign = Math.sign(d), a = Math.abs(d);
+      if (a <= inner || edge <= reach) return d;
+      const g = Math.min(MAX_GAIN, (edge - inner) / Math.max(1, reach - inner));
+      return sign * (inner + (a - inner) * g);
+    };
+    const mx = stage.w * EDGE_MARGIN, my = stage.h * EDGE_MARGIN;
+    const dx = raw.x - sx, dy = raw.y - sy;
+    const edgeX = dx >= 0 ? stage.w - mx - sx : sx - mx;
+    const edgeY = dy < 0 ? sy - my : stage.h - my - sy;
+    // Reaching further than "comfortable" just pins the hand to the edge.
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    return {
+      x: clamp(sx + stretch(dx, edgeX, REACH_SIDE * size), mx, stage.w - mx),
+      y: clamp(sy + stretch(dy, edgeY, (dy < 0 ? REACH_UP : REACH_DOWN) * size), my, stage.h - my),
+    };
   }
 
   _hand(player, side) {
@@ -38,17 +95,17 @@ export class Hands {
       for (const side of ['left', 'right']) {
         const s = this._hand(pose.id, side);
         seen.add(s);
-        this._step(s, pose.hands[side], now);
+        this._step(s, pose, pose.hands[side], now);
       }
     }
-    for (const s of this.hands.values()) if (!seen.has(s)) this._step(s, null, now);
+    for (const s of this.hands.values()) if (!seen.has(s)) this._step(s, null, null, now);
   }
 
-  _step(s, h, now) {
+  _step(s, pose, h, now) {
     s.prev = s.pos;
     const ok = h && h.visibility > 0.4;
     if (ok) {
-      s.pos = { ...this.stage.toScreen(h), t: now };
+      s.pos = { ...this._toScreen(pose, h), t: now };
       s.trail.push(s.pos);
       s.lastSeen = s.pos;
     } else if (s.lastSeen && now - s.lastSeen.t < HOLD_MS) {
