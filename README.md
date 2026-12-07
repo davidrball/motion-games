@@ -14,6 +14,12 @@ nothing is uploaded) turns their body into the controller.
 4. Double-click **`play.bat`**. It starts a small local server and opens the game
    in your default browser (Chrome or Edge work best).
 5. Press **Start**, allow the camera, and stand 6 to 12 feet back.
+6. Slice the big watermelon to start a one-minute round of **Fruit Splat**.
+
+## Games
+
+- **Fruit Splat** (key `1`): big, slow fruit get tossed up; touch them with either hand to slice them. No bombs, no lives, no way to lose. Slice the watermelon to start and to play again. The best score is remembered.
+- **Body check** (key `0`): the camera with a skeleton overlay, for setting up the room.
 
 On Mac/Linux run `python3 serve.py` instead.
 
@@ -22,12 +28,15 @@ On Mac/Linux run `python3 serve.py` instead.
 | Key | What it does |
 | --- | --- |
 | Space / Enter | Start |
+| 1 | Fruit Splat |
+| 0 | Body check (skeleton view) |
+| R | Start a new fruit round right away |
 | F | Fullscreen on/off |
 | D | Info panel: tracking speed, model, camera picker |
-| S | Skeleton on/off |
+| S | Skeleton on/off (faint skeleton in Fruit Splat) |
 | M | Switch pose model between `full` (more accurate) and `lite` (faster) |
 
-Add `?debug` to the URL to open the info panel automatically.
+Add `?debug` to the URL to open the info panel automatically, or `?round=30` to change the round length in seconds.
 
 ## Tips
 
@@ -41,7 +50,12 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 
 - `src/pose.js`: webcam + MediaPipe Pose Landmarker, One Euro smoothing, mirrored coordinates, hand "cursors"
 - `src/stage.js`: full-screen canvas that draws the mirrored camera and maps pose points to the screen
-- `src/main.js`: the body-check screen (skeleton, glowing hands with trails, "step back" coaching)
+- `src/main.js`: app shell (start screen, frame loop, keys, switching between games)
+- `src/hands.js`: hand trails and the swipe segments games use for hit tests
+- `src/audio.js`: synthesized sound effects (no audio files)
+- `src/coach.js`: "step back" / "move to the middle" prompts
+- `src/scenes/fruit.js`: Fruit Splat
+- `src/scenes/bodycheck.js`: skeleton view
 - `vendor/mediapipe/`: `@mediapipe/tasks-vision` 1.3.0 (Apache 2.0)
 - `models/`: MediaPipe pose landmarker models (`full` and `lite`)
 - `serve.py` / `play.bat`: tiny local server (the camera needs `localhost`)
@@ -49,6 +63,6 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 ## Roadmap
 
 1. ✅ Camera and skeleton foundation
-2. Fruit slicing game for little kids (big, slow fruit, no way to lose)
+2. ✅ Fruit Splat: fruit slicing for little kids (big, slow fruit, no way to lose)
 3. Picture menu (hover a hand to pick) and a goalkeeper game
 4. Bowling, tennis, more

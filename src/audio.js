@@ -1,0 +1,62 @@
+// Tiny synthesized sound effects (no audio files needed).
+// The AudioContext is created on the first user click (browsers require it).
+
+let ac = null, master = null, noiseBuf = null;
+
+export function unlockAudio() {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0.6; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === 'suspended') ac.resume();
+}
+
+function env(gainNode, t, attack, peak, decay) {
+  gainNode.gain.setValueAtTime(0.0001, t);
+  gainNode.gain.exponentialRampToValueAtTime(peak, t + attack);
+  gainNode.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+}
+
+function tone(freq, { type = 'sine', at = 0, dur = 0.15, vol = 0.3, slideTo = null } = {}) {
+  if (!ac) return;
+  const t = ac.currentTime + at;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  env(g, t, 0.01, vol, dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+
+function noise({ at = 0, dur = 0.2, vol = 0.3, from = 800, to = 3000, q = 1.5 } = {}) {
+  if (!ac) return;
+  const t = ac.currentTime + at;
+  const src = ac.createBufferSource(); src.buffer = noiseBuf;
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q;
+  f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+  const g = ac.createGain(); env(g, t, 0.01, vol, dur);
+  src.connect(f).connect(g).connect(master);
+  src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+}
+
+const PENTATONIC = [523, 587, 659, 784, 880, 1047, 1175, 1319];
+
+export const sfx = {
+  /** Juicy slice: a swoosh plus a wet pop. `n` raises the pitch as the score climbs. */
+  slice(n = 0) {
+    noise({ dur: 0.18, vol: 0.35, from: 1500, to: 5000 });
+    tone(320, { slideTo: 90, dur: 0.18, vol: 0.45 });
+    tone(PENTATONIC[n % PENTATONIC.length], { type: 'triangle', at: 0.03, dur: 0.25, vol: 0.18 });
+  },
+  launch() { tone(180, { slideTo: 420, dur: 0.25, vol: 0.06, type: 'triangle' }); },
+  cheer() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, { type: 'triangle', at: i * 0.08, dur: 0.3, vol: 0.2 })); },
+  start() { [523, 659, 784].forEach((f, i) => tone(f, { type: 'square', at: i * 0.12, dur: 0.18, vol: 0.08 })); },
+  fanfare() {
+    const notes = [523, 659, 784, 1047, 784, 1047];
+    notes.forEach((f, i) => tone(f, { type: 'square', at: i * 0.14, dur: i === notes.length - 1 ? 0.7 : 0.16, vol: 0.09 }));
+    noise({ at: 0.85, dur: 1.2, vol: 0.12, from: 2000, to: 6000, q: 0.5 });   // "applause"-ish shimmer
+  },
+  tick() { tone(1200, { dur: 0.05, vol: 0.08, type: 'square' }); },
+};
