@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Motion Games</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <!-- Shown until the camera and tracking are running. -->
+  <div id="start" class="overlay">
+    <h1>Motion Games</h1>
+    <p id="start-msg">Press <b>Start</b> (or the space bar), then allow the camera.</p>
+    <button id="start-btn">Start</button>
+  </div>
+
+  <!-- Big friendly prompt, e.g. "Step back so I can see you!" -->
+  <div id="prompt" class="prompt hidden"></div>
+
+  <!-- Parent info panel, toggled with the D key. -->
+  <div id="debug" class="debug hidden">
+    <div id="debug-text"></div>
+    <label>Camera <select id="camera-select"></select></label>
+    <div class="keys">F fullscreen · D this panel · S skeleton on/off · M model lite/full</div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff;
+  font-family: "Comic Sans MS", "Chalkboard SE", "Segoe UI Rounded", system-ui, sans-serif;
+  cursor: none;
+}
+body.show-cursor { cursor: default; }
+canvas#stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+
+.overlay {
+  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2vh; background: radial-gradient(circle at 50% 40%, #3b2a8a, #120b33); text-align: center; cursor: default;
+}
+.overlay h1 { font-size: 9vmin; margin: 0; text-shadow: 0 0.6vmin 0 #ff5fa2; }
+.overlay p { font-size: 3vmin; margin: 0; max-width: 80vw; opacity: 0.9; }
+.overlay button {
+  font: inherit; font-size: 5vmin; padding: 2vmin 7vmin; border: none; border-radius: 99vmin;
+  background: #ffd23f; color: #2b1d6b; cursor: pointer; box-shadow: 0 1vmin 0 #c99a00;
+}
+.overlay button:active { transform: translateY(0.6vmin); box-shadow: 0 0.4vmin 0 #c99a00; }
+.overlay button:disabled { opacity: 0.6; cursor: wait; }
+
+.prompt {
+  position: fixed; left: 50%; bottom: 8vh; transform: translateX(-50%);
+  font-size: 6vmin; padding: 2vmin 5vmin; border-radius: 4vmin; white-space: nowrap;
+  background: rgba(20, 10, 60, 0.75); text-shadow: 0 0.4vmin 0 #000; transition: opacity 0.3s;
+}
+
+.debug {
+  position: fixed; top: 1vmin; left: 1vmin; padding: 1.2vmin 1.6vmin; border-radius: 1vmin;
+  background: rgba(0, 0, 0, 0.65); font: 14px/1.5 ui-monospace, Consolas, monospace; cursor: default;
+}
+.debug select { font: inherit; max-width: 320px; }
+.debug .keys { opacity: 0.7; margin-top: 4px; }
+
+.hidden { opacity: 0; pointer-events: none; }
+.gone { display: none; }

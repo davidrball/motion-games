@@ -1,0 +1,162 @@
+// Webcam + MediaPipe pose tracking, shared by every game.
+//
+// Usage:
+//   const tracker = await PoseTracker.create({ model: 'full' });
+//   await tracker.startCamera();
+//   const pose = tracker.update();   // call once per animation frame
+//
+// All landmark coordinates returned by update() are normalised to the
+// *mirrored* camera image (0..1, x grows to the player's right as they see
+// themselves on the TV), and smoothed with a One Euro filter so fast hand
+// swipes stay responsive while still-standing jitter is removed.
+
+import { FilesetResolver, PoseLandmarker } from '../vendor/mediapipe/vision_bundle.mjs';
+
+// MediaPipe BlazePose landmark indices we care about.
+export const LM = {
+  NOSE: 0,
+  LEFT_SHOULDER: 11, RIGHT_SHOULDER: 12,
+  LEFT_ELBOW: 13, RIGHT_ELBOW: 14,
+  LEFT_WRIST: 15, RIGHT_WRIST: 16,
+  LEFT_INDEX: 19, RIGHT_INDEX: 20,
+  LEFT_HIP: 23, RIGHT_HIP: 24,
+  LEFT_KNEE: 25, RIGHT_KNEE: 26,
+  LEFT_ANKLE: 27, RIGHT_ANKLE: 28,
+  LEFT_FOOT: 31, RIGHT_FOOT: 32,
+};
+
+// Pairs of landmarks to draw as "bones".
+export const BONES = [
+  [11, 12], [11, 23], [12, 24], [23, 24],          // torso
+  [11, 13], [13, 15], [12, 14], [14, 16],          // arms
+  [15, 19], [16, 20],                              // hands
+  [23, 25], [25, 27], [24, 26], [26, 28],          // legs
+  [27, 31], [28, 32],                              // feet
+];
+
+// ---------------------------------------------------------------------------
+// One Euro filter (Casiez et al. 2012): low lag when moving fast, smooth when
+// moving slowly. Exactly what we want for swiping hands.
+class LowPass {
+  constructor() { this.y = null; }
+  filter(x, a) { this.y = this.y === null ? x : a * x + (1 - a) * this.y; return this.y; }
+}
+class OneEuro {
+  constructor(minCutoff = 1.2, beta = 0.02, dCutoff = 1.0) {
+    Object.assign(this, { minCutoff, beta, dCutoff });
+    this.x = new LowPass(); this.dx = new LowPass(); this.lastT = null; this.lastX = null;
+  }
+  static alpha(cutoff, dt) { const tau = 1 / (2 * Math.PI * cutoff); return 1 / (1 + tau / dt); }
+  filter(x, t) {
+    if (this.lastT === null) { this.lastT = t; this.lastX = x; this.dx.y = 0; return this.x.filter(x, 1); }
+    const dt = Math.max(1e-3, t - this.lastT);
+    const dxRaw = (x - this.lastX) / dt;
+    const edx = this.dx.filter(dxRaw, OneEuro.alpha(this.dCutoff, dt));
+    const cutoff = this.minCutoff + this.beta * Math.abs(edx);
+    this.lastT = t; this.lastX = x;
+    return this.x.filter(x, OneEuro.alpha(cutoff, dt));
+  }
+  reset() { this.x.y = null; this.dx.y = null; this.lastT = null; this.lastX = null; }
+}
+
+// ---------------------------------------------------------------------------
+export class PoseTracker {
+  static async create({ model = 'full', delegate = 'GPU' } = {}) {
+    const fileset = await FilesetResolver.forVisionTasks(new URL('../vendor/mediapipe/wasm', import.meta.url).href);
+    const modelAssetPath = new URL(`../models/pose_landmarker_${model}.task`, import.meta.url).href;
+    let landmarker;
+    try {
+      landmarker = await PoseLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath, delegate },
+        runningMode: 'VIDEO',
+        numPoses: 1,
+        minPoseDetectionConfidence: 0.5,
+        minPosePresenceConfidence: 0.5,
+        minTrackingConfidence: 0.5,
+      });
+    } catch (err) {
+      if (delegate !== 'GPU') throw err;
+      console.warn('GPU pose tracking failed, falling back to CPU', err);
+      return PoseTracker.create({ model, delegate: 'CPU' });
+    }
+    const t = new PoseTracker(landmarker);
+    t.model = model; t.delegate = delegate;
+    return t;
+  }
+
+  constructor(landmarker) {
+    this.landmarker = landmarker;
+    this.video = document.createElement('video');
+    this.video.playsInline = true; this.video.muted = true; this.video.autoplay = true;
+    this.filters = Array.from({ length: 33 }, () => [new OneEuro(), new OneEuro()]);
+    this.lastVideoTime = -1;
+    this.pose = null;          // latest smoothed pose (or null)
+    this.lostFrames = 0;
+    this.fps = 0; this._fpsT = performance.now(); this._fpsN = 0;
+  }
+
+  async startCamera(deviceId) {
+    if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
+    const video = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'user' };
+    Object.assign(video, { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } });
+    this.stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+    this.video.srcObject = this.stream;
+    await this.video.play();
+    this.filters.forEach(([fx, fy]) => { fx.reset(); fy.reset(); });
+    return this.stream;
+  }
+
+  static async listCameras() {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return devices.filter((d) => d.kind === 'videoinput');
+  }
+
+  get ready() { return this.video.readyState >= 2 && this.video.videoWidth > 0; }
+
+  /** Run detection on the newest camera frame. Returns the smoothed pose or null. */
+  update() {
+    if (!this.ready) return this.pose;
+    const v = this.video;
+    if (v.currentTime === this.lastVideoTime) return this.pose;   // no new frame yet
+    this.lastVideoTime = v.currentTime;
+
+    const now = performance.now();
+    const result = this.landmarker.detectForVideo(v, now);
+    this._fpsN++;
+    if (now - this._fpsT > 1000) { this.fps = (this._fpsN * 1000) / (now - this._fpsT); this._fpsN = 0; this._fpsT = now; }
+
+    const raw = result.landmarks?.[0];
+    if (!raw) {
+      if (++this.lostFrames > 8) { this.pose = null; this.filters.forEach(([fx, fy]) => { fx.reset(); fy.reset(); }); }
+      return this.pose;
+    }
+    this.lostFrames = 0;
+    const t = now / 1000;
+    const points = raw.map((p, i) => ({
+      x: this.filters[i][0].filter(1 - p.x, t),     // mirror so it feels like a mirror
+      y: this.filters[i][1].filter(p.y, t),
+      visibility: p.visibility ?? 1,
+    }));
+    this.pose = { points, time: now, hands: handPoints(points) };
+    return this.pose;
+  }
+}
+
+/**
+ * The "cursor" for each hand: a point a little past the wrist toward the
+ * fingers, which is where a kid's hand actually is on screen.
+ * After mirroring, the player's right hand appears on the right of the screen.
+ */
+function handPoints(p) {
+  const hand = (wrist, index, elbow) => {
+    const w = p[wrist], f = p[index], e = p[elbow];
+    // Extend from the wrist along the forearm direction by a little (15% of forearm length).
+    const dx = w.x - e.x, dy = w.y - e.y;
+    const x = (w.x + f.x) / 2 + dx * 0.15, y = (w.y + f.y) / 2 + dy * 0.15;
+    return { x, y, visibility: Math.min(w.visibility, e.visibility) };
+  };
+  return {
+    left: hand(LM.LEFT_WRIST, LM.LEFT_INDEX, LM.LEFT_ELBOW),
+    right: hand(LM.RIGHT_WRIST, LM.RIGHT_INDEX, LM.RIGHT_ELBOW),
+  };
+}
