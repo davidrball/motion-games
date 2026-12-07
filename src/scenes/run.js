@@ -34,14 +34,12 @@ export class RunGame {
     this.best = Number(localStorage.getItem('run.best') || 0);
     this.players = new Map();   // pose id -> body tracking + fox state
     this.startBtn = new HoldButton({ emoji: '🦊', text: 'Touch the fox to start!', x: 0.5, y: 0.45, r: 10, color: '#ff8c2a', onSelect: () => this.startRound() });
-    this.home = new HoldButton({ emoji: '🏠', text: 'Home', x: 0.12, y: 0.8, r: 6.5, onSelect: () => app.setScene('menu') });
   }
 
   get stage() { return this.app.stage; }
 
   enter() {
     this.stage.videoAlpha = 0;   // we draw our own world, plus a small camera picture
-    this.home.reset();
     this.reset('ready');
   }
 
@@ -149,7 +147,6 @@ export class RunGame {
 
     const running = this.state === 'play';
     if (!running) {
-      this.home.update(dt, this.app.hands, this.stage);
       if (this.state === 'ready' || now - this.doneAt > 2500) this.startBtn.update(dt, this.app.hands, this.stage);
     } else {
       this.timeLeft = (this.roundEnd - now) / 1000;
@@ -266,7 +263,6 @@ export class RunGame {
     this.drawCamera(ctx);
     drawParticles(ctx, this.particles);
     if (this.state !== 'play') {
-      this.home.draw(ctx, this.stage, now);
       if (this.state === 'ready' || now - this.doneAt > 2500) this.startBtn.draw(ctx, this.stage, now);
     }
     this.app.hands.draw(ctx, now, { radius: 3 });
@@ -281,7 +277,7 @@ export class RunGame {
       ctx.restore();
     }
     if (this.state === 'play') {
-      label(ctx, this.stage, `⭐ ${this.score}`, unit * 14, unit * 9, 8, '#fff', 'left');
+      label(ctx, this.stage, `⭐ ${this.score}`, unit * 21, unit * 9, 8, '#fff', 'left');
       drawTimer(ctx, this.stage, this.timeLeft, ROUND_SECONDS);
     }
     if (this.state === 'done') {

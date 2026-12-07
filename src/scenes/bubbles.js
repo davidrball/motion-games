@@ -22,14 +22,12 @@ export class BubbleGame {
     this.app = app;
     this.best = Number(localStorage.getItem('bubbles.best') || 0);
     this.showSkeleton = false;
-    this.home = new HoldButton({ emoji: '🏠', text: 'Home', x: 0.12, y: 0.8, r: 6.5, onSelect: () => app.setScene('menu') });
   }
 
   get stage() { return this.app.stage; }
 
   enter() {
     this.stage.videoAlpha = 0.8;
-    this.home.reset();
     this.reset('ready');
   }
 
@@ -77,7 +75,6 @@ export class BubbleGame {
     const { w, h, unit } = this.stage;
     this.app.prompt.set(this.state === 'play' && pose ? '' : coach(pose), now);
 
-    if (this.state !== 'play') this.home.update(dt, this.app.hands, this.stage);
     if (this.state === 'play') {
       this.timeLeft = (this.roundEnd - now) / 1000;
       const secs = Math.ceil(this.timeLeft);
@@ -171,7 +168,6 @@ export class BubbleGame {
       ctx.restore();
     }
     drawParticles(ctx, this.particles);
-    if (this.state !== 'play') this.home.draw(ctx, this.stage, now);
     this.app.hands.draw(ctx, now, { radius: HAND_RADIUS });
     for (const p of this.popups) {
       ctx.save(); ctx.globalAlpha = Math.min(1, p.life * 2);
@@ -180,8 +176,8 @@ export class BubbleGame {
     }
 
     if (this.state === 'play') {
-      drawBubble(ctx, { x: unit * 9, y: unit * 9, r: unit * 4, hue: (now / 20) % 360, seed: 0 }, now);
-      label(ctx, this.stage, String(this.score), unit * 15, unit * 9, 8, '#fff', 'left');
+      drawBubble(ctx, { x: unit * 25, y: unit * 9, r: unit * 4, hue: (now / 20) % 360, seed: 0 }, now);
+      label(ctx, this.stage, String(this.score), unit * 31, unit * 9, 8, '#fff', 'left');
       drawTimer(ctx, this.stage, this.timeLeft, ROUND_SECONDS);
     }
     if (this.state === 'done') {

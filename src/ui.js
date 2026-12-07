@@ -66,11 +66,11 @@ export function drawTimer(ctx, stage, timeLeft, total) {
   const bw = w * 0.5, bx = (w - bw) / 2, by = unit * 3, bh = unit * 3;
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(ctx, bx, by, bw, bh, bh / 2); ctx.fill();
   ctx.fillStyle = k < 0.15 ? '#ff5fa2' : '#ffd23f'; roundRect(ctx, bx, by, Math.max(bh, bw * k), bh, bh / 2); ctx.fill();
-  // Last five seconds: a small number beside the time bar, so it never hides the game.
+  // Last five seconds: a small number on the time bar, so it never hides the game.
   const secs = Math.ceil(timeLeft);
   if (secs <= 5 && secs > 0) {
     ctx.save(); ctx.globalAlpha = 0.9;
-    label(ctx, stage, String(secs), bx - unit * 5, by + bh / 2 + unit * 0.5, 7 * (1 + (timeLeft % 1) * 0.25), '#ff5fa2');
+    label(ctx, stage, String(secs), w / 2, by + bh / 2 + unit * 0.5, 7 * (1 + (timeLeft % 1) * 0.25), '#ff5fa2');
     ctx.restore();
   }
 }

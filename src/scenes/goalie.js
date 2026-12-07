@@ -24,14 +24,12 @@ export class GoalieGame {
     this.best = Number(localStorage.getItem('goalie.best') || 0);
     this.showSkeleton = false;
     this.startBtn = new HoldButton({ emoji: '⚽', text: 'Touch the ball to start!', x: 0.5, y: 0.5, r: 11, color: '#8ac926', onSelect: () => this.startRound() });
-    this.home = new HoldButton({ emoji: '🏠', text: 'Home', x: 0.12, y: 0.8, r: 6.5, onSelect: () => app.setScene('menu') });
   }
 
   get stage() { return this.app.stage; }
 
   enter() {
     this.stage.videoAlpha = 0.8;
-    this.home.reset();
     this.reset('ready');
   }
 
@@ -118,7 +116,6 @@ export class GoalieGame {
     this.kickAnim = Math.max(0, this.kickAnim - dt * 3);
 
     if (this.state !== 'play') {
-      this.home.update(dt, this.app.hands, this.stage);
       if (this.state === 'ready' || now - this.doneAt > 2500) this.startBtn.update(dt, this.app.hands, this.stage);
     }
 
@@ -233,7 +230,6 @@ export class GoalieGame {
 
     drawParticles(ctx, this.particles);
     if (this.state !== 'play') {
-      this.home.draw(ctx, this.stage, now);
       if (this.state === 'ready' || now - this.doneAt > 2500) this.startBtn.draw(ctx, this.stage, now);
     }
     this.app.hands.draw(ctx, now, { radius: HAND_RADIUS });
@@ -267,7 +263,7 @@ export class GoalieGame {
   drawHud(ctx) {
     const { w, h, unit } = this.stage;
     if (this.state === 'play') {
-      label(ctx, this.stage, `🧤 ${this.score}`, unit * 14, unit * 9, 8, '#fff', 'left');
+      label(ctx, this.stage, `🧤 ${this.score}`, unit * 21, unit * 9, 8, '#fff', 'left');
       drawTimer(ctx, this.stage, this.timeLeft, ROUND_SECONDS);
     }
     if (this.state === 'done') {

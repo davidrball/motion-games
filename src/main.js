@@ -16,6 +16,7 @@ import { Menu } from './scenes/menu.js';
 import { BubbleGame } from './scenes/bubbles.js';
 import { RunGame } from './scenes/run.js';
 import { PhotoBooth } from './photo.js';
+import { HoldButton } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -54,6 +55,10 @@ const SCENES = {
   check: () => new BodyCheck(app),
 };
 const sceneCache = {};
+
+// Hold-to-quit button in the top-left corner of every game: back to the menu.
+// It needs a longer hold than other buttons so it doesn't fire by accident.
+const quitBtn = new HoldButton({ emoji: '🏠', text: 'Quit', x: 0.05, y: 0.1, r: 4.5, holdMs: 1800, color: '#ff5fa2', onSelect: () => setScene('menu') });
 app.setScene = (name) => setScene(name);
 
 function setScene(name) {
@@ -62,6 +67,7 @@ function setScene(name) {
   app.scene = sceneCache[name] ||= SCENES[name]();
   app.sceneName = name;
   app.scene.enter();
+  quitBtn.reset();
   if (location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
 }
 
@@ -163,9 +169,12 @@ function frame(now) {
   app.pose = pose; app.poses = tracker.poses;
   coachState.players = tracker.poses.length;
   app.hands.update(tracker.poses, now);
+  const inGame = app.sceneName !== 'menu';
   scene.update(dt, now, pose);
+  if (inGame && app.scene === scene) quitBtn.update(dt, app.hands, stage);
   stage.drawVideo(tracker.video);
   scene.draw(stage.ctx, now, pose);
+  if (inGame) quitBtn.draw(stage.ctx, stage, now);
 
   $('debug').classList.toggle('hidden', !app.settings.debug);
   if (app.settings.debug) {

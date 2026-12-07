@@ -29,14 +29,12 @@ export class FruitGame {
     this.app = app;
     this.best = Number(localStorage.getItem('fruit.best') || 0);
     this.showSkeleton = false;
-    this.home = new HoldButton({ emoji: '🏠', text: 'Home', x: 0.12, y: 0.8, r: 6.5, onSelect: () => app.setScene('menu') });
   }
 
   get stage() { return this.app.stage; }
 
   enter() {
     this.stage.videoAlpha = 0.75;
-    this.home.reset();
     this.reset('ready');
   }
 
@@ -98,7 +96,6 @@ export class FruitGame {
         this.spawnT = 1.5 - progress * 0.6;
       }
     }
-    if (this.state !== 'play') this.home.update(dt, this.app.hands, this.stage);
     if (this.state === 'done' && now - this.doneAt > 2500 && !this.fruits.some((f) => f.button)) {
       this.spawnButton('Slice to play again!', 0.68);
     }
@@ -245,7 +242,6 @@ export class FruitGame {
     }
     ctx.globalAlpha = 1;
 
-    if (this.state !== 'play') this.home.draw(ctx, this.stage, now);
     this.app.hands.draw(ctx, now, { radius: HAND_RADIUS });
 
     for (const p of this.popups) {
@@ -261,7 +257,7 @@ export class FruitGame {
     const { w, h, unit } = this.stage;
     if (this.state === 'play') {
       // Score: a fruit icon and a big number.
-      this.label(ctx, `🍉 ${this.score}`, unit * 14, unit * 9, 8, '#fff', 'left');
+      this.label(ctx, `🍉 ${this.score}`, unit * 21, unit * 9, 8, '#fff', 'left');
       drawTimer(ctx, this.stage, this.timeLeft, ROUND_SECONDS);
     }
     if (this.state === 'done') {
