@@ -9,6 +9,7 @@ import { sfx } from '../audio.js';
 import { coach } from '../coach.js';
 import { drawSkeleton } from './bodycheck.js';
 import { sprite, rand, pick, label, drawTimer, confetti, HoldButton } from '../ui.js';
+import { drawResults } from '../photo.js';
 
 const ROUND_SECONDS = Number(new URLSearchParams(location.search).get('round')) || 60;
 const FRUIT_RADIUS = 7.5;      // in stage units (1 unit = 1% of the short screen side)
@@ -44,6 +45,7 @@ export class FruitGame {
     this.stateT = 0;
     this.fruits = []; this.halves = []; this.particles = []; this.splats = []; this.popups = [];
     this.score = 0; this.timeLeft = ROUND_SECONDS; this.spawnT = 0.8; this.lastTick = null;
+    this.photo = null; this.saved = false;
     if (state === 'ready') this.spawnButton('Slice the watermelon to start!');
   }
 
@@ -67,6 +69,7 @@ export class FruitGame {
     this.reset('play');
     Object.assign(this, { halves: halves || [], particles: particles || [], splats: splats || [] });
     this.roundEnd = performance.now() + ROUND_SECONDS * 1000;
+    this.app.photos.clear();
     sfx.start();
     this.popup('Go!', this.stage.w / 2, this.stage.h * 0.4, '#fff', 14);
   }
@@ -167,6 +170,7 @@ export class FruitGame {
 
     if (f.button) { this.startRound(); return; }
     if (this.state !== 'play') return;
+    this.app.photos.snap();
     this.score++;
     sfx.slice(this.score);
     this.popup('+1', f.x, f.y - f.r, '#fff', 6);
@@ -182,6 +186,8 @@ export class FruitGame {
     if (this.newBest) { this.best = this.score; localStorage.setItem('fruit.best', String(this.best)); }
     sfx.fanfare();
     confetti(this.particles, this.stage);
+    this.photo = this.app.photos.pick();
+    this.app.photos.save(this.photo, 'fruit').then((f) => { this.saved = !!f; });
   }
 
   popup(text, x, y, color, size) { this.popups.push({ text, x, y, color, size, life: 1.1 }); }
@@ -195,7 +201,7 @@ export class FruitGame {
     grad.addColorStop(0, 'rgba(60, 30, 140, 0.35)'); grad.addColorStop(1, 'rgba(20, 90, 140, 0.25)');
     ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
 
-    if (pose && this.showSkeleton) drawSkeleton(ctx, this.stage, pose, { color: 'rgba(255,255,255,0.35)', width: 1 });
+    if (this.showSkeleton) for (const p of this.app.poses) drawSkeleton(ctx, this.stage, p, { color: 'rgba(255,255,255,0.35)', width: 1 });
 
     // Splats (juice blobs that fade away).
     for (const s of this.splats) {
@@ -259,10 +265,8 @@ export class FruitGame {
       drawTimer(ctx, this.stage, this.timeLeft, ROUND_SECONDS);
     }
     if (this.state === 'done') {
-      const pop = Math.min(1, this.stateT * 3);
-      this.label(ctx, 'Great job!', w / 2, h * 0.2, 13 * pop, '#ffd23f');
-      this.label(ctx, `You sliced ${this.score} fruit!`, w / 2, h * 0.2 + unit * 13, 8 * pop, '#fff');
-      if (this.newBest && this.score > 0) this.label(ctx, '⭐ New best! ⭐', w / 2, h * 0.2 + unit * 23, 6, '#ffd23f');
+      drawResults(ctx, this.app, { line: `You sliced ${this.score} fruit!`, newBest: this.newBest && this.score > 0,
+        sinceMs: performance.now() - this.doneAt, photo: this.photo, saved: this.saved });
     }
     if (this.state !== 'play' && this.best > 0)
       this.label(ctx, `Best: ${this.best}`, w - unit * 4, unit * 6, 4.5, 'rgba(255,255,255,0.8)', 'right');

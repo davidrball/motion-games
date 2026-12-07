@@ -7,7 +7,7 @@ export class BodyCheck {
   enter() { this.app.stage.videoAlpha = 1; }
   update(dt, now, pose) { this.app.prompt.set(coach(pose, { needFullBody: true }), now); }
   draw(ctx, now, pose) {
-    if (pose && this.app.settings.skeleton) drawSkeleton(ctx, this.app.stage, pose);
+    if (this.app.settings.skeleton) for (const p of this.app.poses) drawSkeleton(ctx, this.app.stage, p);
     this.app.hands.draw(ctx, now);
   }
 }

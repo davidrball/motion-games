@@ -88,11 +88,19 @@ export class PoseTracker {
     this.landmarker = landmarker;
     this.video = document.createElement('video');
     this.video.playsInline = true; this.video.muted = true; this.video.autoplay = true;
-    this.filters = Array.from({ length: 33 }, () => [new OneEuro(), new OneEuro()]);
+    this.maxPlayers = 1;
+    this.slots = [];           // one per tracked person, kept stable across frames
     this.lastVideoTime = -1;
-    this.pose = null;          // latest smoothed pose (or null)
-    this.lostFrames = 0;
+    this.pose = null;          // the main player's smoothed pose (or null)
+    this.poses = [];           // everyone being tracked, each with an .id (slot number)
     this.fps = 0; this._fpsT = performance.now(); this._fpsN = 0;
+  }
+
+  /** 1 or 2 players. Two-player tracking costs a little more speed. */
+  async setPlayers(n) {
+    this.maxPlayers = n;
+    await this.landmarker.setOptions({ numPoses: n });
+    this.slots = []; this.poses = []; this.pose = null;
   }
 
   async startCamera(deviceId) {
@@ -102,7 +110,7 @@ export class PoseTracker {
     this.stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
     this.video.srcObject = this.stream;
     await this.video.play();
-    this.filters.forEach(([fx, fy]) => { fx.reset(); fy.reset(); });
+    this.slots = [];
     return this.stream;
   }
 
@@ -113,7 +121,7 @@ export class PoseTracker {
 
   get ready() { return this.video.readyState >= 2 && this.video.videoWidth > 0; }
 
-  /** Run detection on the newest camera frame. Returns the smoothed pose or null. */
+  /** Run detection on the newest camera frame. Returns the main player's smoothed pose or null. */
   update() {
     if (!this.ready) return this.pose;
     const v = this.video;
@@ -125,19 +133,50 @@ export class PoseTracker {
     this._fpsN++;
     if (now - this._fpsT > 1000) { this.fps = (this._fpsN * 1000) / (now - this._fpsT); this._fpsN = 0; this._fpsT = now; }
 
-    const raw = result.landmarks?.[0];
-    if (!raw) {
-      if (++this.lostFrames > 8) { this.pose = null; this.filters.forEach(([fx, fy]) => { fx.reset(); fy.reset(); }); }
-      return this.pose;
+    // Match each detected person to the slot they were in last frame (nearest
+    // shoulders), so player 1 stays player 1 even if the model lists them second.
+    const dets = (result.landmarks || []).map((raw) => {
+      const ls = raw[LM.LEFT_SHOULDER], rs = raw[LM.RIGHT_SHOULDER];
+      return { raw, cx: 1 - (ls.x + rs.x) / 2, cy: (ls.y + rs.y) / 2 };
+    });
+    const used = new Set();
+    for (const slot of this.slots) {
+      let best = -1, bestD = 0.3;
+      dets.forEach((d, i) => {
+        if (used.has(i) || !slot.pose) return;
+        const dd = Math.hypot(d.cx - slot.cx, d.cy - slot.cy);
+        if (dd < bestD) { bestD = dd; best = i; }
+      });
+      slot.det = best >= 0 ? dets[best] : null;
+      if (best >= 0) used.add(best);
     }
-    this.lostFrames = 0;
+    dets.forEach((d, i) => {
+      if (used.has(i)) return;
+      let slot = this.slots.find((s) => !s.pose && !s.det);
+      if (!slot && this.slots.length < this.maxPlayers) { slot = { id: this.slots.length, lost: 0 }; this.slots.push(slot); }
+      if (!slot) return;
+      slot.det = d; slot.filters = Array.from({ length: 33 }, () => [new OneEuro(), new OneEuro()]);
+    });
+
     const t = now / 1000;
-    const points = raw.map((p, i) => ({
-      x: this.filters[i][0].filter(1 - p.x, t),     // mirror so it feels like a mirror
-      y: this.filters[i][1].filter(p.y, t),
-      visibility: p.visibility ?? 1,
-    }));
-    this.pose = { points, time: now, hands: handPoints(points) };
+    for (const slot of this.slots) {
+      if (!slot.det) {
+        if (++slot.lost > 8) slot.pose = null;
+        continue;
+      }
+      slot.lost = 0; slot.cx = slot.det.cx; slot.cy = slot.det.cy;
+      const points = slot.det.raw.map((p, i) => ({
+        x: slot.filters[i][0].filter(1 - p.x, t),     // mirror so it feels like a mirror
+        y: slot.filters[i][1].filter(p.y, t),
+        visibility: p.visibility ?? 1,
+      }));
+      slot.pose = { id: slot.id, points, time: now, hands: handPoints(points) };
+      slot.det = null;
+    }
+    this.poses = this.slots.filter((s) => s.pose).map((s) => s.pose);
+    // The main player is the biggest (closest) person.
+    const size = (p) => Math.abs(p.points[LM.LEFT_SHOULDER].x - p.points[LM.RIGHT_SHOULDER].x);
+    this.pose = this.poses.reduce((a, p) => (!a || size(p) > size(a) ? p : a), null);
     return this.pose;
   }
 }

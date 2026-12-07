@@ -1,6 +1,9 @@
 // Friendly prompts that help a small player find the right spot in the room.
 import { LM } from './pose.js';
 
+// Set by the app each frame: with two players, the main one is rarely in the middle.
+export const coachState = { players: 1 };
+
 export function coach(pose, { needFullBody = false } = {}) {
   if (!pose) return 'Come and stand in front of the TV!';
   const p = pose.points;
@@ -10,7 +13,7 @@ export function coach(pose, { needFullBody = false } = {}) {
 
   if (shoulderWidth > 0.35) return 'Take a big step back!';
   if (!visible(LM.NOSE)) return 'Step back so I can see your head!';
-  if (cx < 0.25 || cx > 0.75) return 'Move to the middle!';
+  if (coachState.players < 2 && (cx < 0.25 || cx > 0.75)) return 'Move to the middle!';
   if (shoulderWidth < 0.06) return 'Come a bit closer!';
   if (needFullBody && (!visible(LM.LEFT_ANKLE) || !visible(LM.RIGHT_ANKLE))) return 'Step back so I can see your feet!';
   if (!visible(LM.LEFT_WRIST) && !visible(LM.RIGHT_WRIST)) return 'Show me your hands! 👋';

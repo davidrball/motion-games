@@ -7,12 +7,15 @@
 import { PoseTracker } from './pose.js';
 import { Stage } from './stage.js';
 import { Hands } from './hands.js';
-import { PromptBox } from './coach.js';
+import { PromptBox, coachState } from './coach.js';
 import { unlockAudio } from './audio.js';
 import { BodyCheck } from './scenes/bodycheck.js';
 import { FruitGame } from './scenes/fruit.js';
 import { GoalieGame } from './scenes/goalie.js';
 import { Menu } from './scenes/menu.js';
+import { BubbleGame } from './scenes/bubbles.js';
+import { JumpGame } from './scenes/jump.js';
+import { PhotoBooth } from './photo.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -24,16 +27,28 @@ const app = {
   settings: {
     model: params.get('model') || localStorage.getItem('model') || 'full',
     skeleton: true,
+    players: Number(localStorage.getItem('players')) === 2 ? 2 : 1,
     debug: params.has('debug'),
   },
   scene: null,
+  poses: [],
+  pose: null,
 };
 app.hands = new Hands(app.stage);
+app.photos = new PhotoBooth(app.stage);
+
+app.setPlayers = async (n) => {
+  app.settings.players = n;
+  localStorage.setItem('players', String(n));
+  if (app.tracker) await app.tracker.setPlayers(n);
+};
 
 const SCENES = {
   menu: () => new Menu(app),
   fruit: () => new FruitGame(app),
   goalie: () => new GoalieGame(app),
+  bubbles: () => new BubbleGame(app),
+  jump: () => new JumpGame(app),
   check: () => new BodyCheck(app),
 };
 const sceneCache = {};
@@ -58,6 +73,7 @@ async function start() {
   try {
     $('start-msg').textContent = 'Waking up the camera…';
     if (!app.tracker) app.tracker = await PoseTracker.create({ model: app.settings.model });
+    if (app.settings.players === 2) await app.tracker.setPlayers(2);
     const savedCam = localStorage.getItem('cameraId');
     try { await app.tracker.startCamera(savedCam || undefined); }
     catch (e) { if (savedCam) await app.tracker.startCamera(); else throw e; }   // saved camera unplugged
@@ -115,6 +131,9 @@ addEventListener('keydown', (e) => {
   if (k === 'h' || k === 'escape') return setScene('menu');
   if (k === '1') return setScene('fruit');
   if (k === '2') return setScene('goalie');
+  if (k === '3') return setScene('bubbles');
+  if (k === '4') return setScene('jump');
+  if (k === 'p') return app.setPlayers(app.settings.players === 1 ? 2 : 1);
   if (k === '0') return setScene('check');
   if (k === 's' && app.sceneName === 'check') { app.settings.skeleton = !app.settings.skeleton; return; }
   app.scene?.onKey?.(k);
@@ -138,7 +157,9 @@ function frame(now) {
   if (!tracker?.ready || !scene) return;
 
   const pose = tracker.update();
-  app.hands.update(pose, now);
+  app.pose = pose; app.poses = tracker.poses;
+  coachState.players = tracker.poses.length;
+  app.hands.update(tracker.poses, now);
   scene.update(dt, now, pose);
   stage.drawVideo(tracker.video);
   scene.draw(stage.ctx, now, pose);
@@ -148,7 +169,7 @@ function frame(now) {
     const v = tracker.video;
     $('debug-text').textContent =
       `tracking ${tracker.fps.toFixed(0)} fps · model ${tracker.model} (${tracker.delegate}) · camera ${v.videoWidth}×${v.videoHeight}` +
-      ` · ${pose ? 'player found' : 'no player'}`;
+      ` · ${tracker.poses.length} of ${app.settings.players} player(s) found`;
   }
 }
 requestAnimationFrame(frame);

@@ -103,8 +103,8 @@ export function drawParticles(ctx, list) {
  * accidentally trigger it with a quick swipe.
  */
 export class HoldButton {
-  constructor({ emoji, text = '', x, y, r = 11, holdMs = 1100, color = '#ffd23f', onSelect }) {
-    Object.assign(this, { emoji, text, x, y, r, holdMs, color, onSelect });
+  constructor({ emoji, text = '', x, y, r = 11, holdMs = 1100, color = '#ffd23f', onSelect, repeat = false }) {
+    Object.assign(this, { emoji, text, x, y, r, holdMs, color, onSelect, repeat });
     this.progress = 0; this.hover = false; this.fired = false;
   }
 
@@ -115,7 +115,7 @@ export class HoldButton {
     const c = this.center(stage);
     const reach = stage.unit * 3;   // a little forgiveness around the edge
     this.hover = hands.segments().some((s) => Math.hypot(s.b.x - c.x, s.b.y - c.y) < c.r + reach);
-    if (this.fired) return;
+    if (this.fired) { if (this.repeat && !this.hover) this.reset(); return; }
     const was = this.progress;
     this.progress = this.hover ? Math.min(1, this.progress + (dt * 1000) / this.holdMs) : Math.max(0, this.progress - dt * 2);
     if (this.hover && was === 0) sfx.tick();

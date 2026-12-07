@@ -64,5 +64,13 @@ export const sfx = {
     [659, 880, 1047, 1319].forEach((f, i) => tone(f, { type: 'triangle', at: 0.05 + i * 0.07, dur: 0.25, vol: 0.18 }));
   },
   goal() { [392, 349, 330].forEach((f, i) => tone(f, { type: 'triangle', at: i * 0.12, dur: 0.2, vol: 0.12 })); },
+  pop(n = 0) {
+    const f = PENTATONIC[n % PENTATONIC.length];
+    tone(f * 0.5, { slideTo: f * 1.5, dur: 0.09, vol: 0.35 });
+    noise({ dur: 0.05, vol: 0.12, from: 3000, to: 6000 });
+  },
+  jumpCue() { tone(400, { slideTo: 900, dur: 0.22, vol: 0.15, type: 'triangle' }); },
+  duckCue() { tone(900, { slideTo: 350, dur: 0.22, vol: 0.15, type: 'triangle' }); },
+  bonk() { tone(260, { slideTo: 140, dur: 0.18, vol: 0.25, type: 'square' }); },
   tick() { tone(1200, { dur: 0.05, vol: 0.08, type: 'square' }); },
 };

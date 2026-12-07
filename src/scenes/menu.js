@@ -5,10 +5,16 @@ import { HoldButton, label, tint, drawEmoji } from '../ui.js';
 export class Menu {
   constructor(app) {
     this.app = app;
+    const game = (emoji, text, x, y, color, scene) => new HoldButton({ emoji, text, x, y, r: 10, color, onSelect: () => app.setScene(scene) });
     this.buttons = [
-      new HoldButton({ emoji: '🍉', text: 'Fruit', x: 0.3, y: 0.52, r: 13, color: '#ff5fa2', onSelect: () => app.setScene('fruit') }),
-      new HoldButton({ emoji: '⚽', text: 'Goalie', x: 0.7, y: 0.52, r: 13, color: '#4cc9f0', onSelect: () => app.setScene('goalie') }),
+      game('🍉', 'Fruit', 0.3, 0.42, '#ff5fa2', 'fruit'),
+      game('⚽', 'Goalie', 0.7, 0.42, '#4cc9f0', 'goalie'),
+      game('🫧', 'Bubbles', 0.3, 0.76, '#9b5de5', 'bubbles'),
+      game('🐸', 'Jump', 0.7, 0.76, '#8ac926', 'jump'),
     ];
+    this.players = new HoldButton({ emoji: '👤', text: '1 player', x: 0.9, y: 0.16, r: 5.5, color: '#ffd23f', repeat: true,
+      onSelect: () => app.setPlayers(app.settings.players === 1 ? 2 : 1) });
+    this.buttons.push(this.players);
   }
 
   enter() {
@@ -18,19 +24,19 @@ export class Menu {
 
   update(dt, now, pose) {
     this.app.prompt.set(coach(pose), now);
+    const two = this.app.settings.players === 2;
+    this.players.emoji = two ? '👥' : '👤';
+    this.players.text = two ? '2 players' : '1 player';
     for (const b of this.buttons) b.update(dt, this.app.hands, this.app.stage);
   }
 
   draw(ctx, now) {
     const { stage } = this.app;
     tint(ctx, stage, 'rgba(90, 40, 170, 0.45)', 'rgba(20, 90, 140, 0.35)');
-    label(ctx, stage, 'Pick a game!', stage.w / 2, stage.h * 0.14, 11, '#ffd23f');
-    label(ctx, stage, 'Hold your hand on a picture', stage.w / 2, stage.h * 0.14 + stage.unit * 10, 4.5, '#fff');
+    label(ctx, stage, 'Pick a game!', stage.w / 2, stage.h * 0.1, 9, '#ffd23f');
     for (const b of this.buttons) b.draw(ctx, stage, now);
-    // A little waving hand hint when nobody is pointing at anything yet.
     if (!this.buttons.some((b) => b.hover)) {
-      const wob = Math.sin(now / 200) * 0.3;
-      drawEmoji(ctx, '👋', stage.w / 2, stage.h * 0.52, stage.unit * 5, wob);
+      drawEmoji(ctx, '👋', stage.w / 2, stage.h * 0.59, stage.unit * 5, Math.sin(now / 200) * 0.3);
     }
     this.app.hands.draw(ctx, now);
   }

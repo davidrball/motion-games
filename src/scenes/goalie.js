@@ -9,6 +9,7 @@ import { sfx } from '../audio.js';
 import { coach } from '../coach.js';
 import { LM } from '../pose.js';
 import { drawSkeleton } from './bodycheck.js';
+import { drawResults } from '../photo.js';
 import { rand, pick, label, tint, drawEmoji, drawTimer, confetti, updateParticles, drawParticles, HoldButton, PARTY_COLORS } from '../ui.js';
 
 const ROUND_SECONDS = Number(new URLSearchParams(location.search).get('round')) || 60;
@@ -39,6 +40,7 @@ export class GoalieGame {
     this.stateT = 0;
     this.ball = null; this.particles = []; this.popups = [];
     this.score = 0; this.timeLeft = ROUND_SECONDS; this.nextKickAt = 0; this.lastTick = null;
+    this.photo = null; this.saved = false;
     this.netShake = 0; this.kicker = pick(KICKERS); this.kickAnim = 0;
     this.startBtn.reset(); this.startBtn.y = 0.5; this.startBtn.text = 'Touch the ball to start!';
   }
@@ -52,6 +54,7 @@ export class GoalieGame {
     this.reset('play');
     this.roundEnd = performance.now() + ROUND_SECONDS * 1000;
     this.nextKickAt = performance.now() + 1500;
+    this.app.photos.clear();
     sfx.start();
     this.popup('Ready?', this.stage.w / 2, this.stage.h * 0.45, '#fff', 12);
   }
@@ -110,7 +113,7 @@ export class GoalieGame {
       const secs = Math.ceil(this.timeLeft);
       if (secs <= 5 && secs > 0 && secs !== this.lastTick) { this.lastTick = secs; sfx.tick(); }
       if (this.timeLeft <= 0 && (!this.ball || this.ball.state !== 'flying')) return this.finish();
-      if (!this.ball && now >= this.nextKickAt && this.timeLeft > 1) this.kick(pose, now);
+      if (!this.ball && now >= this.nextKickAt && this.timeLeft > 1) this.kick(this.app.poses.length ? pick(this.app.poses) : pose, now);
     }
 
     const b = this.ball;
@@ -151,6 +154,7 @@ export class GoalieGame {
       this.particles.push({ x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rand(0.6, 1.4) * unit, color: pick(PARTY_COLORS), life: rand(0.4, 0.9) });
     }
     if (this.state === 'play') {
+      this.app.photos.snap();
       this.score++;
       sfx.save();
       this.popup(pick(CHEERS), b.x, b.y - b.r * 1.5, '#ffd23f', 8);
@@ -172,6 +176,8 @@ export class GoalieGame {
     this.startBtn.reset(); this.startBtn.y = 0.68; this.startBtn.text = 'Touch the ball to play again!';
     sfx.fanfare();
     confetti(this.particles, this.stage);
+    this.photo = this.app.photos.pick();
+    this.app.photos.save(this.photo, 'goalie').then((f) => { this.saved = !!f; });
   }
 
   popup(text, x, y, color, size) { this.popups.push({ text, x, y, color, size, life: 1.1 }); }
@@ -181,7 +187,7 @@ export class GoalieGame {
     const { w, h, unit } = this.stage;
     tint(ctx, this.stage, 'rgba(20, 90, 60, 0.3)', 'rgba(20, 120, 60, 0.35)');
     this.drawGoal(ctx, now);
-    if (pose && this.showSkeleton) drawSkeleton(ctx, this.stage, pose, { color: 'rgba(255,255,255,0.35)', width: 1 });
+    if (this.showSkeleton) for (const p of this.app.poses) drawSkeleton(ctx, this.stage, p, { color: 'rgba(255,255,255,0.35)', width: 1 });
 
     // The kicker, far away in the middle.
     const kp = this.kickPoint;
@@ -249,10 +255,8 @@ export class GoalieGame {
       drawTimer(ctx, this.stage, this.timeLeft, ROUND_SECONDS);
     }
     if (this.state === 'done') {
-      const pop = Math.min(1, this.stateT * 3);
-      label(ctx, this.stage, 'Great job!', w / 2, h * 0.2, 13 * pop, '#ffd23f');
-      label(ctx, this.stage, `You saved ${this.score} ${this.score === 1 ? 'ball' : 'balls'}!`, w / 2, h * 0.2 + unit * 13, 8 * pop, '#fff');
-      if (this.newBest && this.score > 0) label(ctx, this.stage, '⭐ New best! ⭐', w / 2, h * 0.2 + unit * 23, 6, '#ffd23f');
+      drawResults(ctx, this.app, { line: `You saved ${this.score} ${this.score === 1 ? 'ball' : 'balls'}!`, newBest: this.newBest && this.score > 0,
+        sinceMs: performance.now() - this.doneAt, photo: this.photo, saved: this.saved });
     }
     if (this.state !== 'play' && this.best > 0) label(ctx, this.stage, `Best: ${this.best}`, w - unit * 4, unit * 6, 4.5, 'rgba(255,255,255,0.8)', 'right');
   }

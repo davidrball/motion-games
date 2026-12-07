@@ -9,14 +9,20 @@ We set MIME types ourselves because Windows' registry sometimes maps .js to
 text/plain, which makes browsers refuse to run the game.
 """
 import http.server
+import json
+import re
 import socketserver
 import sys
 import webbrowser
+from datetime import datetime
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 _args = [a for a in sys.argv[1:] if not a.startswith("--")]
 PORT = int(_args[0]) if _args else 8765
 ROOT = Path(__file__).resolve().parent
+PHOTOS = ROOT / "photos"
+MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -37,6 +43,28 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
+
+    def do_POST(self):
+        """Save an end-of-round action photo to photos/."""
+        url = urlparse(self.path)
+        if url.path != "/photos":
+            return self.send_error(404)
+        length = int(self.headers.get("Content-Length") or 0)
+        if not 0 < length <= MAX_PHOTO_BYTES:
+            return self.send_error(413)
+        data = self.rfile.read(length)
+        if not data.startswith(b"\xff\xd8"):  # JPEG only
+            return self.send_error(415)
+        game = re.sub(r"[^a-z0-9]", "", parse_qs(url.query).get("game", ["game"])[0].lower())[:20] or "game"
+        PHOTOS.mkdir(exist_ok=True)
+        name = f"{datetime.now():%Y-%m-%d_%H-%M-%S}_{game}.jpg"
+        (PHOTOS / name).write_bytes(data)
+        body = json.dumps({"file": name}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def log_message(self, fmt, *args):  # keep the console quiet
         pass
