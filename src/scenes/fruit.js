@@ -131,13 +131,14 @@ export class FruitGame {
   toss() {
     const { w, h, unit } = this.stage;
     const r = unit * FRUIT_RADIUS * rand(0.9, 1.15);
-    const x = rand(0.12, 0.88) * w;
+    const x = rand(0.08, 0.92) * w;
     const apex = rand(0.15, 0.42) * h;
     const y = h + r;
     const g = GRAVITY * h;
     const vy = -Math.sqrt(2 * g * (y - apex));
     const flight = (2 * -vy) / g;
-    const vx = (rand(0.25, 0.75) * w - x) / flight;
+    const land = Math.min(0.95 * w, Math.max(0.05 * w, x + rand(-0.25, 0.25) * w));   // can stay near the edges
+    const vx = (land - x) / flight;
     this.fruits.push({ ...pick(FRUITS), x, y, vx, vy, r, rot: rand(-0.5, 0.5), spin: rand(-1.5, 1.5) });
     sfx.launch();
   }
