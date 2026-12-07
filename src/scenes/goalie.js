@@ -40,7 +40,7 @@ export class GoalieGame {
     this.stateT = 0;
     this.ball = null; this.particles = []; this.popups = [];
     this.score = 0; this.timeLeft = ROUND_SECONDS; this.nextKickAt = 0; this.lastTick = null;
-    this.photo = null; this.saved = false;
+    this.photo = null; this.photoSaved = false;
     this.netShake = 0; this.kicker = pick(KICKERS); this.kickAnim = 0;
     this.startBtn.reset(); this.startBtn.y = 0.5; this.startBtn.text = 'Touch the ball to start!';
   }
@@ -65,21 +65,24 @@ export class GoalieGame {
   /** Pick a target around the player's body so they have to reach for it. */
   pickTarget(pose) {
     const { w, h } = this.stage;
-    let cx = w / 2, sy = h * 0.45, hy = h * 0.65, sw = w * 0.1, headY = h * 0.3;
-    if (pose) {
-      const P = (i) => this.stage.toScreen(pose.points[i]);
-      const ls = P(LM.LEFT_SHOULDER), rs = P(LM.RIGHT_SHOULDER), lh = P(LM.LEFT_HIP), rh = P(LM.RIGHT_HIP), nose = P(LM.NOSE);
-      cx = (ls.x + rs.x) / 2; sy = (ls.y + rs.y) / 2; hy = (lh.y + rh.y) / 2;
-      sw = Math.max(w * 0.05, Math.abs(ls.x - rs.x)); headY = nose.y;
-    }
+    if (!pose) return { x: rand(0.3, 0.7) * w, y: rand(0.3, 0.6) * h };
+    // Choose a spot around the body in camera space (to the side, up high, down
+    // low), then map it through the hand reach zone, so the ring lands exactly
+    // where the player's hand cursor goes when they reach for that spot.
+    const P = pose.points;
+    const cx = (P[LM.LEFT_SHOULDER].x + P[LM.RIGHT_SHOULDER].x) / 2, sy = (P[LM.LEFT_SHOULDER].y + P[LM.RIGHT_SHOULDER].y) / 2;
+    const hy = (P[LM.LEFT_HIP].y + P[LM.RIGHT_HIP].y) / 2;
+    const sw = Math.max(0.04, Math.abs(P[LM.LEFT_SHOULDER].x - P[LM.RIGHT_SHOULDER].x));
+    const aspect = this.app.tracker.video.videoWidth / this.app.tracker.video.videoHeight || 16 / 9;
+    const swy = sw * aspect;   // the same body size measured vertically
     const side = Math.random() < 0.5 ? -1 : 1;
     const spots = [
-      { x: cx + side * sw * rand(1.4, 2.0), y: sy + rand(-0.3, 0.4) * sw },   // reach to the side
-      { x: cx + side * sw * rand(1.4, 2.0), y: sy + rand(-0.3, 0.4) * sw },   // (sides are most common)
-      { x: cx + side * sw * rand(0.3, 0.8), y: headY - sw * rand(0.9, 1.3) }, // up high
-      { x: cx + side * sw * rand(1.1, 1.6), y: hy + sw * rand(0.0, 0.4) },    // down low
+      { x: cx + side * sw * rand(1.2, 1.7), y: sy + rand(-0.3, 0.4) * swy },   // reach to the side
+      { x: cx + side * sw * rand(1.2, 1.7), y: sy + rand(-0.3, 0.4) * swy },   // (sides are most common)
+      { x: cx + side * sw * rand(0.3, 0.8), y: P[LM.NOSE].y - swy * rand(0.7, 1.1) },   // up high
+      { x: cx + side * sw * rand(1.0, 1.4), y: hy + swy * rand(0.0, 0.3) },    // down low
     ];
-    const t = pick(spots);
+    const t = this.app.hands.mapPoint(pose, pick(spots));
     // Stay on screen (and inside the goal posts).
     return { x: Math.min(w * 0.86, Math.max(w * 0.14, t.x)), y: Math.min(h * 0.82, Math.max(h * 0.16, t.y)) };
   }
@@ -128,7 +131,9 @@ export class GoalieGame {
       // It can be blocked once it's most of the way here.
       if (k > 0.55) {
         for (const s of this.app.hands.segments()) {
-          if (distToSegment(b.x, b.y, s.a, s.b) < b.r + unit * HAND_RADIUS) { this.saved(b, s); break; }
+          // Counts if the glowing hand touches it, or if the real hand in the camera picture does.
+          const reach = b.r + unit * HAND_RADIUS;
+          if (distToSegment(b.x, b.y, s.a, s.b) < reach || (s.raw && Math.hypot(s.raw.x - b.x, s.raw.y - b.y) < reach)) { this.saved(b, s); break; }
         }
       }
       if (b.state === 'flying' && e >= 1) this.missed(b, now);
@@ -177,7 +182,7 @@ export class GoalieGame {
     sfx.fanfare();
     confetti(this.particles, this.stage);
     this.photo = this.app.photos.pick();
-    this.app.photos.save(this.photo, 'goalie').then((f) => { this.saved = !!f; });
+    this.app.photos.save(this.photo, 'goalie').then((f) => { this.photoSaved = !!f; });
   }
 
   popup(text, x, y, color, size) { this.popups.push({ text, x, y, color, size, life: 1.1 }); }
@@ -256,7 +261,7 @@ export class GoalieGame {
     }
     if (this.state === 'done') {
       drawResults(ctx, this.app, { line: `You saved ${this.score} ${this.score === 1 ? 'ball' : 'balls'}!`, newBest: this.newBest && this.score > 0,
-        sinceMs: performance.now() - this.doneAt, photo: this.photo, saved: this.saved });
+        sinceMs: performance.now() - this.doneAt, photo: this.photo, saved: this.photoSaved });
     }
     if (this.state !== 'play' && this.best > 0) label(ctx, this.stage, `Best: ${this.best}`, w - unit * 4, unit * 6, 4.5, 'rgba(255,255,255,0.8)', 'right');
   }

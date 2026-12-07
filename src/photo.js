@@ -15,26 +15,37 @@ export class PhotoBooth {
     this.lastSnap = 0;
   }
 
-  clear() { this.shots = []; this.lastSnap = 0; }
+  clear() { this.shots.forEach((b) => b.close?.()); this.shots = []; this.lastSnap = 0; }
 
-  /** Copy what's on screen right now (call from update(), so it's the frame of the action). */
+  /**
+   * Copy what's on screen right now (call from update(), so it's the frame of the action).
+   * createImageBitmap copies on the GPU in the background, so the game doesn't
+   * stutter at the exciting moment the way a synchronous canvas copy can.
+   */
   snap(now = performance.now()) {
     if (now - this.lastSnap < MIN_GAP_MS) return;
     this.lastSnap = now;
     const src = this.stage.canvas;
     if (!src.width) return;
-    const c = this.shots.length >= MAX_SHOTS ? this.shots.splice(Math.floor(rand(0, MAX_SHOTS)), 1)[0] : document.createElement('canvas');
-    c.width = PHOTO_WIDTH; c.height = Math.round((PHOTO_WIDTH * src.height) / src.width);
-    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-    this.shots.push(c);
+    const resizeHeight = Math.round((PHOTO_WIDTH * src.height) / src.width);
+    createImageBitmap(src, { resizeWidth: PHOTO_WIDTH, resizeHeight, resizeQuality: 'medium' })
+      .then((bmp) => {
+        if (this.shots.length >= MAX_SHOTS) this.shots.splice(Math.floor(rand(0, MAX_SHOTS)), 1)[0].close?.();
+        this.shots.push(bmp);
+      })
+      .catch((err) => console.warn('Could not take photo', err));
   }
 
-  /** Pick a photo for the end of the round (null if nothing happened). */
+  /** Pick a photo for the end of the round (null if nothing happened). Returns a canvas. */
   pick() {
     if (!this.shots.length) return null;
     // Later shots tend to be livelier, so lean towards them.
     const i = Math.min(this.shots.length - 1, Math.floor(Math.sqrt(Math.random()) * this.shots.length));
-    return this.shots[i];
+    const bmp = this.shots[i];
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    return c;
   }
 
   /** Save to photos/ on this computer. Resolves to the saved file name, or null. */

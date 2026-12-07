@@ -45,7 +45,7 @@ export class FruitGame {
     this.stateT = 0;
     this.fruits = []; this.halves = []; this.particles = []; this.splats = []; this.popups = [];
     this.score = 0; this.timeLeft = ROUND_SECONDS; this.spawnT = 0.8; this.lastTick = null;
-    this.photo = null; this.saved = false;
+    this.photo = null; this.photoSaved = false;
     if (state === 'ready') this.spawnButton('Slice the watermelon to start!');
   }
 
@@ -187,7 +187,7 @@ export class FruitGame {
     sfx.fanfare();
     confetti(this.particles, this.stage);
     this.photo = this.app.photos.pick();
-    this.app.photos.save(this.photo, 'fruit').then((f) => { this.saved = !!f; });
+    this.app.photos.save(this.photo, 'fruit').then((f) => { this.photoSaved = !!f; });
   }
 
   popup(text, x, y, color, size) { this.popups.push({ text, x, y, color, size, life: 1.1 }); }
@@ -266,7 +266,7 @@ export class FruitGame {
     }
     if (this.state === 'done') {
       drawResults(ctx, this.app, { line: `You sliced ${this.score} fruit!`, newBest: this.newBest && this.score > 0,
-        sinceMs: performance.now() - this.doneAt, photo: this.photo, saved: this.saved });
+        sinceMs: performance.now() - this.doneAt, photo: this.photo, saved: this.photoSaved });
     }
     if (this.state !== 'play' && this.best > 0)
       this.label(ctx, `Best: ${this.best}`, w - unit * 4, unit * 6, 4.5, 'rgba(255,255,255,0.8)', 'right');

@@ -35,6 +35,7 @@ const app = {
   pose: null,
 };
 app.hands = new Hands(app.stage);
+if (params.has('debug')) window.app = app;   // handy in the browser console
 app.photos = new PhotoBooth(app.stage);
 app.hands.reach = localStorage.getItem('reach') !== '0';
 

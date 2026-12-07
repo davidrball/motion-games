@@ -1,7 +1,7 @@
 // Fox Run: a little fox (seen from behind) runs down a forest path into the
 // screen, and the player's body steers it:
 //   - jump  -> hop over logs lying across the path
-//   - duck  -> crouch under birds flying at head height
+//   - duck  -> crouch under a low branch across the path
 //   - lean or step left/right -> dodge mushrooms and grab stars in the side lanes
 // Everything is announced early, misses are just a gentle "bonk", and there's
 // no way to lose. A small mirror picture of the camera sits in the corner.
@@ -22,7 +22,7 @@ const LANE = 0.2;              // lane width at the player, as a fraction of scr
 
 const KINDS = {
   log: { need: 'jump', cue: '⬆️ JUMP! ⬆️', color: '#8ac926', sound: 'jumpCue', cheers: ['Great jump!', 'Boing!', 'Up and over!'] },
-  birds: { need: 'duck', cue: '⬇️ DUCK! ⬇️', color: '#4cc9f0', sound: 'duckCue', cheers: ['Nice duck!', 'Whoosh!', 'Ducked it!'] },
+  branch: { need: 'duck', cue: '⬇️ DUCK! ⬇️', color: '#4cc9f0', sound: 'duckCue', cheers: ['Nice duck!', 'Whoosh!', 'Ducked it!'] },
   mushroom: { need: 'dodge', cue: null, color: '#ff5fa2', cheers: ['Dodged it!', 'Zoom!', 'Nice move!'] },
   star: { need: 'grab', cue: null, color: '#ffd23f', cheers: ['Got it!', 'Shiny!', 'Yay!'] },
 };
@@ -49,7 +49,7 @@ export class RunGame {
     this.state = state;
     this.things = []; this.trees = []; this.particles = []; this.popups = [];
     this.score = 0; this.timeLeft = ROUND_SECONDS; this.nextAt = 0; this.lastTick = null; this.cue = null;
-    this.photo = null; this.saved = false; this.travel = 0; this.recent = [];
+    this.photo = null; this.photoSaved = false; this.travel = 0; this.recent = [];
     for (let i = 0; i < 12; i++) this.trees.push(this.newTree(rand(Z_PLAYER, Z_FAR)));
     this.startBtn.reset(); this.startBtn.y = 0.45; this.startBtn.text = 'Touch the fox to start!';
   }
@@ -126,7 +126,7 @@ export class RunGame {
 
   spawn() {
     const progress = 1 - this.timeLeft / ROUND_SECONDS;
-    const options = ['log', 'birds', 'mushroom', 'mushroom', 'star', 'star'];
+    const options = ['log', 'branch', 'mushroom', 'mushroom', 'star', 'star'];
     let kind = pick(options);
     // Avoid three of the same in a row.
     if (this.recent.length >= 2 && this.recent.every((k) => k === kind)) kind = pick(options.filter((k) => k !== kind));
@@ -245,7 +245,7 @@ export class RunGame {
     sfx.fanfare();
     confetti(this.particles, this.stage);
     this.photo = this.app.photos.pick();
-    this.app.photos.save(this.photo, 'run').then((f) => { this.saved = !!f; });
+    this.app.photos.save(this.photo, 'run').then((f) => { this.photoSaved = !!f; });
   }
 
   // ---- draw ---------------------------------------------------------------
@@ -286,7 +286,7 @@ export class RunGame {
     }
     if (this.state === 'done') {
       drawResults(ctx, this.app, { line: `You got ${this.score} stars!`, newBest: this.newBest && this.score > 0,
-        sinceMs: now - this.doneAt, photo: this.photo, saved: this.saved });
+        sinceMs: now - this.doneAt, photo: this.photo, saved: this.photoSaved });
     }
     if (this.state !== 'play' && this.best > 0) label(ctx, this.stage, `Best: ${this.best}`, w - unit * 4, h - unit * 4, 4.5, 'rgba(255,255,255,0.8)', 'right');
   }
@@ -348,13 +348,36 @@ export class RunGame {
       ctx.beginPath(); ctx.ellipse(r.x, g.y - th / 2, th * 0.35, th / 2, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#6b4220'; ctx.lineWidth = Math.max(1, th * 0.06);
       ctx.beginPath(); ctx.ellipse(r.x, g.y - th / 2, th * 0.18, th / 4, 0, 0, Math.PI * 2); ctx.stroke();
-    } else if (o.kind === 'birds') {
-      // A row of birds flying at fox-head height.
-      const y = g.y - h * 0.22 * s;
-      for (const x of [-1, 0, 1]) {
+    } else if (o.kind === 'branch') {
+      // A low leafy canopy between two tree trunks. The gap underneath is shorter
+      // than the fox, so it plainly needs a duck. A couple of birds sit on top.
+      const l = this.project(-1.55, o.z), r = this.project(1.55, o.z);
+      const top = g.y - h * 0.42 * s, bottom = g.y - h * 0.13 * s, trunk = Math.max(3, h * 0.04 * s);
+      const width = r.x - l.x;
+      // Shade on the path under the canopy shows the low opening.
+      ctx.fillStyle = 'rgba(40, 60, 20, 0.35)';
+      ctx.fillRect(l.x, bottom, width, g.y - bottom);
+      ctx.fillStyle = '#7a4a22';
+      ctx.fillRect(l.x - trunk / 2, top, trunk, g.y - top);
+      ctx.fillRect(r.x - trunk / 2, top, trunk, g.y - top);
+      ctx.fillStyle = '#3e9b3a';
+      ctx.beginPath(); ctx.roundRect(l.x - trunk, top, width + trunk * 2, bottom - top, width * 0.06); ctx.fill();
+      // Leafy bumps along the bottom edge and the top, and some hanging vines.
+      ctx.fillStyle = '#4caf50';
+      for (let k = 0; k <= 10; k++) {
+        const x = l.x + (width * k) / 10;
+        ctx.beginPath(); ctx.arc(x, bottom, width * 0.045, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, top, width * 0.05, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = '#2f7d2c'; ctx.lineWidth = Math.max(1.5, width * 0.008); ctx.lineCap = 'round';
+      for (let k = 1; k < 10; k += 2) {
+        const x = l.x + (width * k) / 10, len = h * 0.03 * s * (1 + Math.sin(k + o.seed));
+        ctx.beginPath(); ctx.moveTo(x, bottom); ctx.lineTo(x + Math.sin(now / 300 + k) * len * 0.2, bottom + len); ctx.stroke();
+      }
+      for (const x of [-0.6, 0.7]) {
         const b = this.project(x, o.z);
-        const flap = Math.sin(now / 90 + x + o.seed);
-        drawEmoji(ctx, '🐦', b.x, y + flap * h * 0.01 * s, h * 0.06 * s, flap * 0.15);
+        const bob = Math.sin(now / 200 + x * 3 + o.seed);
+        drawEmoji(ctx, '🐦', b.x, top - h * 0.04 * s + bob * h * 0.004 * s, h * 0.05 * s);
       }
     } else if (o.kind === 'mushroom') {
       const r = h * 0.09 * s;

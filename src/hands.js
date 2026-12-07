@@ -36,7 +36,7 @@ export class Hands {
    * worked out separately for each direction, so a player standing off to one
    * side can still reach both edges.
    */
-  _toScreen(pose, h) {
+  _toScreen(pose, h, learn = true) {
     const stage = this.stage;
     const raw = stage.toScreen(h);
     if (!this.reach) return raw;
@@ -51,8 +51,8 @@ export class Hands {
       size = Math.max(size, (hy - sy) * 0.8);
     }
     const prev = this.bodies.get(pose.id);
-    size = prev ? prev + (size - prev) * 0.1 : size;
-    this.bodies.set(pose.id, size);
+    size = prev ? (learn ? prev + (size - prev) * 0.1 : prev) : size;
+    if (learn) this.bodies.set(pose.id, size);
     if (size < 5) return raw;
 
     // Near the body the cursor stays right on the hand; only the part of the
@@ -81,6 +81,13 @@ export class Hands {
     return this.hands.get(key);
   }
 
+  /**
+   * Where a point (in normalised camera coordinates, e.g. a spot near the player's
+   * body) shows up in "reach zone" screen space, i.e. where that player's hand
+   * cursor would be if their hand were there. Games use this to place targets.
+   */
+  mapPoint(pose, p) { return this._toScreen(pose, p, false); }
+
   /** `poses` is the list of tracked players (each with .id and .hands). */
   update(poses, now) {
     // The camera runs slower than the screen; only advance when there's a new frame.
@@ -106,6 +113,7 @@ export class Hands {
     const ok = h && h.visibility > 0.4;
     if (ok) {
       s.pos = { ...this._toScreen(pose, h), t: now };
+      s.raw = this.stage.toScreen(h);   // where the hand really is in the camera picture
       s.trail.push(s.pos);
       s.lastSeen = s.pos;
     } else if (s.lastSeen && now - s.lastSeen.t < HOLD_MS) {
@@ -126,7 +134,7 @@ export class Hands {
     for (const s of this.hands.values()) {
       if (!s.pos) continue;
       const a = s.prev && s.pos.t - s.prev.t < STALE_MS ? s.prev : s.pos;
-      out.push({ player: s.player, side: s.side, a, b: s.pos, speed: s.speed });
+      out.push({ player: s.player, side: s.side, a, b: s.pos, raw: s.raw, speed: s.speed });
     }
     return out;
   }

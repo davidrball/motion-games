@@ -37,7 +37,7 @@ export class BubbleGame {
     this.state = state;   // 'ready' | 'play' | 'done'
     this.bubbles = []; this.freed = []; this.particles = []; this.popups = []; this.rings = [];
     this.score = 0; this.timeLeft = ROUND_SECONDS; this.spawnT = 0; this.lastTick = null;
-    this.photo = null; this.saved = false;
+    this.photo = null; this.photoSaved = false;
     if (state === 'ready') this.spawnStart(0.45, 'Pop the bubble to start!');
   }
 
@@ -145,7 +145,7 @@ export class BubbleGame {
     sfx.fanfare();
     confetti(this.particles, this.stage);
     this.photo = this.app.photos.pick();
-    this.app.photos.save(this.photo, 'bubbles').then((f) => { this.saved = !!f; });
+    this.app.photos.save(this.photo, 'bubbles').then((f) => { this.photoSaved = !!f; });
   }
 
   // -------------------------------------------------------------------------
@@ -186,7 +186,7 @@ export class BubbleGame {
     }
     if (this.state === 'done') {
       drawResults(ctx, this.app, { line: `You popped ${this.score} bubbles!`, newBest: this.newBest && this.score > 0,
-        sinceMs: now - this.doneAt, photo: this.photo, saved: this.saved });
+        sinceMs: now - this.doneAt, photo: this.photo, saved: this.photoSaved });
     }
     if (this.state !== 'play' && this.best > 0) label(ctx, this.stage, `Best: ${this.best}`, w - unit * 4, unit * 6, 4.5, 'rgba(255,255,255,0.8)', 'right');
   }
