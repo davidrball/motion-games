@@ -13,11 +13,11 @@ const HOLD_MS = 250;    // how long a briefly-lost hand stays on screen
 
 // Reach zone: how far a comfortable reach is, in "body sizes" from the shoulders.
 // A reach this far maps to the edge of the screen, so nobody has to lunge.
-const REACH_SIDE = 1.5;
-const REACH_UP = 1.7;
-const REACH_DOWN = 1.5;
+const REACH_SIDE = 2.2;
+const REACH_UP = 2.2;
+const REACH_DOWN = 2.0;
 const EDGE_MARGIN = 0.04;   // fraction of the screen kept free at the edges
-const MAX_GAIN = 6;         // never stretch hand movement more than this (it stretches jitter too)
+const MAX_GAIN = 1.6;       // a gentle boost: for the far edges you still step that way
 
 export class Hands {
   constructor(stage) {
@@ -58,7 +58,7 @@ export class Hands {
     // Near the body the cursor stays right on the hand; only the part of the
     // reach beyond `inner` is stretched, so that `reach` lands on `edge`.
     const stretch = (d, edge, reach) => {
-      const inner = 0.6 * size, sign = Math.sign(d), a = Math.abs(d);
+      const inner = 0.9 * size, sign = Math.sign(d), a = Math.abs(d);
       if (a <= inner || edge <= reach) return d;
       const g = Math.min(MAX_GAIN, (edge - inner) / Math.max(1, reach - inner));
       return sign * (inner + (a - inner) * g);

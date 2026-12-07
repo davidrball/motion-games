@@ -28,7 +28,7 @@ On Mac/Linux run `python3 serve.py` instead.
 
 ## Reach zone
 
-Hands are mapped relative to each player's own body, not straight from the camera picture. Near the body the glowing hand sits right on your hand, but movement further out is stretched, so a comfortable reach to the side or up lands on the edge of the screen. It works the same at 6 or 12 feet and for small and big players. Press **B** to turn it off and compare.
+Hands are mapped relative to each player's own body, not straight from the camera picture. Near the body the glowing hand sits right on your hand; further out, movement gets a gentle boost (up to 1.6x) so you can reach a bit further than your real arm. For the far edges you still step that way. It works the same at 6 or 12 feet and for small and big players. Press **B** to turn it off and compare.
 
 ## Two players
 
