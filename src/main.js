@@ -94,6 +94,7 @@ async function start() {
     await fillCameraList();
     $('start').classList.add('gone');
     goFullscreen();
+    keepAwake();
     setScene(location.hash.slice(1) || 'menu');
   } catch (err) {
     console.error(err);
@@ -112,6 +113,21 @@ function friendlyError(err) {
     return 'The camera is busy. Close anything else using it (another game tab or window, Zoom, Teams, the Camera app), then press Start again.';
   return `Something went wrong: ${err?.message || err}`;
 }
+
+// Keep the screen from going to sleep while the game is open (Screen Wake Lock API).
+// The browser drops the lock when the tab is hidden, so take it again when it's visible.
+let wakeLock = null;
+async function keepAwake() {
+  try {
+    if ('wakeLock' in navigator && document.visibilityState === 'visible' && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch (err) {
+    console.warn('Could not keep the screen awake', err);
+  }
+}
+document.addEventListener('visibilitychange', () => { if (app.tracker) keepAwake(); });
 
 function goFullscreen() {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});

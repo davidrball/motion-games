@@ -75,11 +75,30 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     allow_reuse_address = True
 
 
+def keep_windows_awake():
+    """Ask Windows not to sleep or turn off the screen while the game server runs.
+
+    The game page also asks the browser for a screen wake lock; this is a backup
+    for when that isn't available. It ends automatically when this window closes.
+    """
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        ES_CONTINUOUS, ES_SYSTEM_REQUIRED, ES_DISPLAY_REQUIRED = 0x80000000, 0x00000001, 0x00000002
+        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED)
+    except Exception as err:  # never stop the game over this
+        print(f"(Couldn't keep the screen awake: {err})")
+
+
 if __name__ == "__main__":
+    keep_windows_awake()
     with Server(("127.0.0.1", PORT), Handler) as httpd:
         url = f"http://localhost:{PORT}/"
         print(f"Motion Games is running at {url}")
         print("Leave this window open while playing. Close it (or press Ctrl+C) to stop.")
+        print("The screen won't go to sleep while this window is open.")
         if "--no-browser" not in sys.argv:
             webbrowser.open(url)
         try:
