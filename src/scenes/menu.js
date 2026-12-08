@@ -5,15 +5,18 @@ import { HoldButton, label, tint, drawEmoji } from '../ui.js';
 export class Menu {
   constructor(app) {
     this.app = app;
-    const game = (emoji, text, x, y, color, scene) => new HoldButton({ emoji, text, x, y, r: 10, color, onSelect: () => app.setScene(scene) });
+    const game = (emoji, text, x, y, color, scene) => new HoldButton({ emoji, text, x, y, r: 8.5, color, onSelect: () => app.setScene(scene) });
     this.buttons = [
-      game('🍉', 'Fruit', 0.2, 0.4, '#ff5fa2', 'fruit'),
-      game('⚽', 'Goalie', 0.5, 0.4, '#4cc9f0', 'goalie'),
-      game('🫧', 'Bubbles', 0.8, 0.4, '#9b5de5', 'bubbles'),
-      game('🦊', 'Fox Run', 0.35, 0.76, '#ff8c2a', 'run'),
-      game('🔤', 'Spell It', 0.65, 0.76, '#ffd23f', 'spell'),
+      // Moving games on top, learning games underneath.
+      game('🍉', 'Fruit', 0.14, 0.38, '#ff5fa2', 'fruit'),
+      game('⚽', 'Goalie', 0.38, 0.38, '#4cc9f0', 'goalie'),
+      game('🫧', 'Bubbles', 0.62, 0.38, '#9b5de5', 'bubbles'),
+      game('🦊', 'Fox Run', 0.86, 0.38, '#ff8c2a', 'run'),
+      game('🔤', 'Spell It', 0.26, 0.76, '#ffd23f', 'spell'),
+      game('🔢', 'Numbers', 0.5, 0.76, '#8ac926', 'numbers'),
+      game('🐝', 'Sounds', 0.74, 0.76, '#ff9f1c', 'sounds'),
     ];
-    this.players = new HoldButton({ emoji: '👤', text: '1 player', x: 0.9, y: 0.16, r: 5.5, color: '#ffd23f', repeat: true,
+    this.players = new HoldButton({ emoji: '👤', text: '1 player', x: 0.92, y: 0.12, r: 4.5, color: '#ffd23f', repeat: true,
       onSelect: () => app.setPlayers(app.settings.players === 1 ? 2 : 1) });
     this.buttons.push(this.players);
   }
@@ -37,7 +40,7 @@ export class Menu {
     label(ctx, stage, 'Pick a game!', stage.w / 2, stage.h * 0.1, 9, '#ffd23f');
     for (const b of this.buttons) b.draw(ctx, stage, now);
     if (!this.buttons.some((b) => b.hover)) {
-      drawEmoji(ctx, '👋', stage.w / 2, stage.h * 0.62, stage.unit * 5, Math.sin(now / 200) * 0.3);
+      drawEmoji(ctx, '👋', stage.w / 2, stage.h * 0.57, stage.unit * 5, Math.sin(now / 200) * 0.3);
     }
     this.app.hands.draw(ctx, now);
   }

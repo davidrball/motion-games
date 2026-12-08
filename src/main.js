@@ -16,6 +16,8 @@ import { Menu } from './scenes/menu.js';
 import { BubbleGame } from './scenes/bubbles.js';
 import { RunGame } from './scenes/run.js';
 import { SpellGame } from './scenes/spell.js';
+import { NumberGame } from './scenes/numbers.js';
+import { SoundGame } from './scenes/sounds.js';
 import { PhotoBooth } from './photo.js';
 import { HoldButton } from './ui.js';
 
@@ -54,6 +56,8 @@ const SCENES = {
   bubbles: () => new BubbleGame(app),
   run: () => new RunGame(app),
   spell: () => new SpellGame(app),
+  numbers: () => new NumberGame(app),
+  sounds: () => new SoundGame(app),
   check: () => new BodyCheck(app),
 };
 const sceneCache = {};
@@ -144,6 +148,8 @@ addEventListener('keydown', (e) => {
   if (k === '3') return setScene('bubbles');
   if (k === '4') return setScene('run');
   if (k === '5') return setScene('spell');
+  if (k === '6') return setScene('numbers');
+  if (k === '7') return setScene('sounds');
   if (k === 'b') { app.hands.reach = !app.hands.reach; localStorage.setItem('reach', app.hands.reach ? '1' : '0'); return; }
   if (k === 'p') return app.setPlayers(app.settings.players === 1 ? 2 : 1);
   if (k === '0') return setScene('check');
