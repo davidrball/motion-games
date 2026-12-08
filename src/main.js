@@ -108,7 +108,8 @@ function friendlyError(err) {
   if (err?.name === 'NotAllowedError')
     return 'The camera was blocked. Click the camera icon in the address bar, allow it, then press Start again.';
   if (err?.name === 'NotFoundError') return 'No camera found. Is the webcam plugged in?';
-  if (err?.name === 'NotReadableError') return 'The camera is busy. Close Zoom/Teams/Camera app and press Start again.';
+  if (err?.name === 'NotReadableError' || err?.name === 'AbortError')
+    return 'The camera is busy. Close anything else using it (another game tab or window, Zoom, Teams, the Camera app), then press Start again.';
   return `Something went wrong: ${err?.message || err}`;
 }
 
