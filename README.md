@@ -22,6 +22,7 @@ nothing is uploaded) turns their body into the controller.
 - **Goalie** (key `2`): friendly animals kick soccer balls at you. A glowing ring shows where each ball is going; put a hand there to make a save. Misses just shake the net.
 - **Bubbles** (key `3`): bubbles float up from the floor; pop them with any part of your body (hands, head, elbows, knees, feet). Some have little creatures inside that float away when you set them free.
 - **Fox Run** (key `4`): a little fox runs down a forest path into the screen and your body steers it. Jump over logs, duck under low leafy branches, and lean or step left and right to dodge mushrooms and grab stars. Every obstacle is announced early ("JUMP!", "DUCK!", "MOVE!") and misses are just a bonk. A small mirror picture of the camera sits in the corner. It learns where "the middle" and your normal height are while you wait to start, so stand still for a moment first. Needs your whole body in view.
+- **Spell It** (key `5`): a picture (a cat, a bus, a frog...) with its word underneath in dashed outline letters. Letter tiles sit around the edges; rest a hand on one to pick it up, carry it to the matching outline and it snaps in. Wrong letters wiggle and go back. The game talks: it asks "Can you spell cat?", says each letter as you pick it up, and spells the word out loud at the end. Five words per round, 2 to 4 letters each. Grown-ups: **N** skips a word.
 - **Body check** (key `0`): the camera with a skeleton overlay, for setting up the room.
 
 On Mac/Linux run `python3 serve.py` instead.
@@ -48,6 +49,7 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | 2 | Goalie |
 | 3 | Bubbles |
 | 4 | Fox Run |
+| 5 | Spell It |
 | P | Switch between 1 and 2 players |
 | B | Reach zone on/off |
 | 0 | Body check (skeleton view) |
@@ -81,6 +83,8 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/scenes/goalie.js`: Goalie
 - `src/scenes/bubbles.js`: Bubbles
 - `src/scenes/run.js`: Fox Run
+- `src/scenes/spell.js`: Spell It (word list at the top of the file)
+- `src/speech.js`: spoken prompts (browser text-to-speech)
 - `src/photo.js`: action photos and the end-of-round screen
 - `src/scenes/bodycheck.js`: skeleton view
 - `vendor/mediapipe/`: `@mediapipe/tasks-vision` 1.3.0 (Apache 2.0)
