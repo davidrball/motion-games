@@ -69,13 +69,14 @@ Add `?debug` to the URL to open the info panel automatically, or `?round=30` to 
 
 - **Light the player from the front.** A bright window behind them makes tracking jumpy.
 - Check the info panel: 25 to 30 fps tracking feels great. If it's below about 20, press **M** to try the `lite` model.
+- If the skeleton ever flips sideways, the game now skips those frames and makes the tracker look for the player again. The info panel counts the skipped frames and re-detects, and shows how long the last re-detect paused the game.
 - If the browser blocked the camera, click the camera icon in the address bar and allow it.
 
 ## How it's built
 
 Plain JavaScript modules, no build step. Everything needed is in the repo, so it works offline.
 
-- `src/pose.js`: webcam + MediaPipe Pose Landmarker, One Euro smoothing, mirrored coordinates, hand "cursors"
+- `src/pose.js`: webcam + MediaPipe Pose Landmarker, One Euro smoothing, a torso sanity check that skips impossible frames, mirrored coordinates, hand "cursors"
 - `src/stage.js`: full-screen canvas that draws the mirrored camera and maps pose points to the screen
 - `src/main.js`: app shell (start screen, frame loop, keys, switching between games)
 - `src/hands.js`: hand trails, the body-relative reach zone, and the swipe segments games use for hit tests

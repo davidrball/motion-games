@@ -9,6 +9,12 @@
 // *mirrored* camera image (0..1, x grows to the player's right as they see
 // themselves on the TV), and smoothed with a One Euro filter so fast hand
 // swipes stay responsive while still-standing jitter is removed.
+//
+// Frames where the skeleton is plainly impossible for someone standing up
+// (torso lying sideways or upside down) are thrown away. If that keeps
+// happening, MediaPipe is told to look for the player from scratch: once its
+// tracker has latched onto a wrong pose, it keeps cropping and rotating each
+// new frame to match that wrong pose, so the mistake feeds itself.
 
 import { FilesetResolver, PoseLandmarker } from '../vendor/mediapipe/vision_bundle.mjs';
 
@@ -60,6 +66,33 @@ class OneEuro {
 }
 
 // ---------------------------------------------------------------------------
+// Sanity check. Every game is played standing, so the line from mid-shoulders
+// down to mid-hips should point roughly down the screen. Reaching or leaning
+// to one side tilts it a little; a "sideways kid" tilts it ~90 degrees.
+const MAX_TORSO_TILT = 60 * Math.PI / 180;
+// A reset rebuilds MediaPipe's graph, and the next frame after it is slow (it
+// warms the model up again), so only do it once the skeleton has been nonsense
+// for a few frames, and not over and over if it stays confused.
+const BAD_FRAMES_BEFORE_RESET = 6;   // ~0.2 s at 30 fps
+const RESET_COOLDOWN_MS = 3000;
+const TRACKING_CONFIDENCE = 0.7;     // above MediaPipe's 0.5: re-detect more readily
+
+/**
+ * True if the raw (unmirrored, 0..1) landmarks could be a person standing up.
+ * aspect = video width / height, so the angle is measured in real pixels.
+ * Exported for tests.
+ */
+export function plausibleTorso(raw, aspect = 16 / 9) {
+  const ls = raw[LM.LEFT_SHOULDER], rs = raw[LM.RIGHT_SHOULDER];
+  const lh = raw[LM.LEFT_HIP], rh = raw[LM.RIGHT_HIP];
+  // If the hips are hidden (very close to the camera) we can't judge: allow it.
+  if (Math.max(lh.visibility ?? 1, rh.visibility ?? 1) < 0.3) return true;
+  const dx = ((lh.x + rh.x) - (ls.x + rs.x)) / 2 * aspect;
+  const dy = ((lh.y + rh.y) - (ls.y + rs.y)) / 2;   // positive = hips below shoulders
+  if (dy <= 0) return false;
+  return Math.atan2(Math.abs(dx), dy) <= MAX_TORSO_TILT;
+}
+
 export class PoseTracker {
   static async create({ model = 'full', delegate = 'GPU' } = {}) {
     const fileset = await FilesetResolver.forVisionTasks(new URL('../vendor/mediapipe/wasm', import.meta.url).href);
@@ -72,7 +105,7 @@ export class PoseTracker {
         numPoses: 1,
         minPoseDetectionConfidence: 0.5,
         minPosePresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
+        minTrackingConfidence: TRACKING_CONFIDENCE,
       });
     } catch (err) {
       if (delegate !== 'GPU') throw err;
@@ -94,6 +127,25 @@ export class PoseTracker {
     this.pose = null;          // the main player's smoothed pose (or null)
     this.poses = [];           // everyone being tracked, each with an .id (slot number)
     this.fps = 0; this._fpsT = performance.now(); this._fpsN = 0;
+    this.rejected = 0;         // impossible frames thrown away (shown in the D panel)
+    this.resets = 0;           // times we made MediaPipe look for the player again
+    this.lastResetMs = 0;      // how long the last reset stalled the game, in ms
+    this._lastReset = -Infinity;
+  }
+
+  /**
+   * Make MediaPipe forget what it was tracking and run its person detector on
+   * the next frame. Setting any option rebuilds its graph, which clears the
+   * tracker's memory of the last pose (the model file stays loaded).
+   */
+  resetTracking() {
+    const t0 = performance.now();
+    this._lastReset = t0;
+    this.resets++;
+    this._resetCost = 0;
+    Promise.resolve(this.landmarker.setOptions({ minTrackingConfidence: TRACKING_CONFIDENCE }))
+      .then(() => { this._resetCost = performance.now() - t0; this._timeNextDetect = true; },
+            (err) => console.warn('Pose tracker reset failed', err));
   }
 
   /** 1 or 2 players. Two-player tracking costs a little more speed. */
@@ -130,6 +182,10 @@ export class PoseTracker {
 
     const now = performance.now();
     const result = this.landmarker.detectForVideo(v, now);
+    if (this._timeNextDetect) {   // first frame after a reset: count its warm-up too
+      this._timeNextDetect = false;
+      this.lastResetMs = this._resetCost + performance.now() - now;
+    }
     this._fpsN++;
     if (now - this._fpsT > 1000) { this.fps = (this._fpsN * 1000) / (now - this._fpsT); this._fpsN = 0; this._fpsT = now; }
 
@@ -153,13 +209,24 @@ export class PoseTracker {
     dets.forEach((d, i) => {
       if (used.has(i)) return;
       let slot = this.slots.find((s) => !s.pose && !s.det);
-      if (!slot && this.slots.length < this.maxPlayers) { slot = { id: this.slots.length, lost: 0 }; this.slots.push(slot); }
+      if (!slot && this.slots.length < this.maxPlayers) { slot = { id: this.slots.length, lost: 0, bad: 0 }; this.slots.push(slot); }
       if (!slot) return;
       slot.det = d; slot.filters = Array.from({ length: 33 }, () => [new OneEuro(), new OneEuro()]);
     });
 
     const t = now / 1000;
+    const aspect = v.videoWidth / v.videoHeight;
+    let needReset = false;
     for (const slot of this.slots) {
+      if (slot.det && !plausibleTorso(slot.det.raw, aspect)) {
+        // Impossible pose: keep showing the last good one (briefly, via `lost`
+        // below) and keep it out of the smoothing filters.
+        this.rejected++;
+        if (++slot.bad >= BAD_FRAMES_BEFORE_RESET) needReset = true;
+        slot.det = null;
+      } else if (slot.det) {
+        slot.bad = 0;
+      }
       if (!slot.det) {
         if (++slot.lost > 8) slot.pose = null;
         continue;
@@ -172,6 +239,10 @@ export class PoseTracker {
       }));
       slot.pose = { id: slot.id, points, time: now, hands: handPoints(points) };
       slot.det = null;
+    }
+    if (needReset && now - this._lastReset > RESET_COOLDOWN_MS) {
+      for (const slot of this.slots) slot.bad = 0;
+      this.resetTracking();
     }
     this.poses = this.slots.filter((s) => s.pose).map((s) => s.pose);
     // The main player is the biggest (closest) person.
