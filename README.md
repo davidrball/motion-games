@@ -37,6 +37,10 @@ Hands are mapped relative to each player's own body, not straight from the camer
 
 Hold a hand on the 👤 button at the top right of the menu (or press **P**) to switch to two players. Player 1 has pink and yellow hands and player 2 has blue and green. Everyone's hands count in every game, the goalie animals aim at either player, and Jump watches both of you. Scores are shared ("Together you ...").
 
+## Music
+
+Every screen has its own little tune: a bouncy one for the menu, faster ones for Fruit, Goalie and Fox Run, a dreamy one for Bubbles, and a soft one for the talking games (it also dips down whenever the game is speaking). The music is made on the fly in the browser, so there are no music files and nothing to license. Hold a hand on the 🎵 button on the menu (or press **V**) to step the volume through off, quiet, normal and loud; the choice is remembered.
+
 ## Action photos
 
 During each round the game grabs a few snapshots at exciting moments (a slice, a save, a pop, a jump). At the end it shows one as a polaroid and saves it as a JPEG to the `photos` folder next to `play.bat`.
@@ -55,6 +59,7 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | 6 | Numbers |
 | 7 | Sounds |
 | P | Switch between 1 and 2 players |
+| V | Music volume: off / quiet / normal / loud |
 | B | Reach zone on/off |
 | 0 | Body check (skeleton view) |
 | R | Start a new round right away |

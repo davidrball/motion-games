@@ -1,6 +1,7 @@
 // Picture menu: hold a hand over a big button to pick a game.
 import { coach } from '../coach.js';
 import { HoldButton, label, tint, drawEmoji } from '../ui.js';
+import { music } from '../music.js';
 
 export class Menu {
   constructor(app) {
@@ -18,7 +19,10 @@ export class Menu {
     ];
     this.players = new HoldButton({ emoji: '👤', text: '1 player', x: 0.92, y: 0.12, r: 4.5, color: '#ffd23f', repeat: true,
       onSelect: () => app.setPlayers(app.settings.players === 1 ? 2 : 1) });
-    this.buttons.push(this.players);
+    // Music volume: each hold steps off -> quiet -> normal -> loud.
+    this.musicBtn = new HoldButton({ emoji: '🎵', text: '', x: 0.72, y: 0.12, r: 4.5, color: '#4cc9f0', repeat: true,
+      onSelect: () => music.cycleLevel() });
+    this.buttons.push(this.players, this.musicBtn);
   }
 
   enter() {
@@ -31,6 +35,8 @@ export class Menu {
     const two = this.app.settings.players === 2;
     this.players.emoji = two ? '👥' : '👤';
     this.players.text = two ? '2 players' : '1 player';
+    this.musicBtn.emoji = music.level === 0 ? '🔇' : '🎵';
+    this.musicBtn.text = `Music ${music.levelName}`;
     for (const b of this.buttons) b.update(dt, this.app.hands, this.app.stage);
   }
 
