@@ -18,6 +18,9 @@ import { RunGame } from './scenes/run.js';
 import { SpellGame } from './scenes/spell.js';
 import { NumberGame } from './scenes/numbers.js';
 import { SoundGame } from './scenes/sounds.js';
+import { BowlingGame } from './scenes/bowling.js';
+import { BalloonGame } from './scenes/balloon.js';
+import { FreezeGame } from './scenes/freeze.js';
 import { PhotoBooth } from './photo.js';
 import { HoldButton } from './ui.js';
 
@@ -58,6 +61,9 @@ const SCENES = {
   spell: () => new SpellGame(app),
   numbers: () => new NumberGame(app),
   sounds: () => new SoundGame(app),
+  bowling: () => new BowlingGame(app),
+  balloon: () => new BalloonGame(app),
+  freeze: () => new FreezeGame(app),
   check: () => new BodyCheck(app),
 };
 const sceneCache = {};
@@ -167,6 +173,9 @@ addEventListener('keydown', (e) => {
   if (k === '5') return setScene('spell');
   if (k === '6') return setScene('numbers');
   if (k === '7') return setScene('sounds');
+  if (k === '8') return setScene('bowling');
+  if (k === '9') return setScene('balloon');
+  if (k === 'z') return setScene('freeze');
   if (k === 'b') { app.hands.reach = !app.hands.reach; localStorage.setItem('reach', app.hands.reach ? '1' : '0'); return; }
   if (k === 'p') return app.setPlayers(app.settings.players === 1 ? 2 : 1);
   if (k === '0') return setScene('check');
