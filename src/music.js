@@ -63,6 +63,24 @@ const DRUMS = {   // k = kick, s = snare, h = hi-hat, one character per 16th not
 const BUSY_RHYTHMS = [[0, 4, 8, 12], [0, 4, 6, 8, 12], [0, 2, 4, 8, 10, 12], [0, 3, 6, 8, 12], [0, 4, 8, 10, 12, 14], [0, 6, 8, 12]];
 const CALM_RHYTHMS = [[0, 8], [0, 4, 8], [0, 6, 8, 12], [0, 8, 12]];
 
+// The player's own songs: files in music/<folder>/ (gitignored). Folder names are
+// forgiving: "Fox Run", "fox-run" and "run" all mean the Fox Run game.
+const FILE_VOL = 0.45;   // real songs are mixed much louder than the made-up tunes
+const FOLDER_ALIASES = {
+  foxrun: 'run', fox: 'run', spellit: 'spell', spelling: 'spell', number: 'numbers', sound: 'sounds',
+  freezedance: 'freeze', dance: 'freeze', balloontennis: 'balloon', tennis: 'balloon', bubble: 'bubbles',
+  fruitsplat: 'fruit', soccer: 'goalie', all: '', everything: '', any: '',
+};
+function folderKey(name) {
+  const k = String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+  return k in FOLDER_ALIASES ? FOLDER_ALIASES[k] : k;
+}
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
 const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 function seeded(seed) {   // mulberry32: tiny repeatable random numbers
@@ -123,6 +141,8 @@ class Music {
     this.step = 0; this.nextTime = 0; this.timer = null;
     this.out = null; this.duck = null; this.bus = null; this.noise = null;
     this.ducked = false;
+    this.scene = null;   // the screen that's open (set by the app), for picking the player's own songs
+    this.library = null; this.files = null; this.audio = null; this.audioSrc = null; this.key = null;
   }
 
   get levelName() { return LEVELS[this.level].name; }
@@ -136,13 +156,23 @@ class Music {
     if (this.out) this.out.gain.setTargetAtTime(LEVELS[n].gain, this.out.context.currentTime, 0.05);
   }
 
-  /** Start a song from the top. Playing the song that is already on does nothing. */
+  /**
+   * Start a song from the top. Playing what is already on does nothing.
+   * If the player's own songs are in the music/ folder for this screen (see
+   * music/README.txt), one of those plays instead of the made-up tune.
+   */
   play(name) {
     if (!name || !SONGS[name]) return this.stop();
-    if (name === this.songName && this.isPlaying) return;
+    const files = this.localFiles(this.scene, name);
+    const key = files ? `files:${files.join('|')}` : name;
+    if (key === this.key && this.isPlaying) { this.songName = name; this.song = SONGS[name]; return; }
     this.stop();
-    this.songName = name; this.song = SONGS[name]; this.score = compose(this.song);
-    this.step = 0;
+    this.key = key; this.songName = name; this.song = SONGS[name];
+    if (files) {
+      this.files = shuffle(files); this.fileIndex = 0;
+    } else {
+      this.files = null; this.score = compose(this.song); this.step = 0;
+    }
     this.start();
   }
 
@@ -159,8 +189,30 @@ class Music {
 
   stop() {
     this.halt();
+    if (this.audio) { this.audio.pause(); this.audioSrc?.disconnect(); this.audio = null; this.audioSrc = null; }
     this.isPaused = false;
-    this.songName = null; this.song = null;
+    this.songName = null; this.song = null; this.key = null; this.files = null;
+  }
+
+  /** Ask the game's server which song files are in music/. Quietly does nothing if there are none. */
+  async loadLibrary() {
+    try {
+      const res = await fetch('music-list', { cache: 'no-store' });
+      if (!res.ok) return;
+      const list = await res.json();
+      this.library = {};
+      for (const [folder, files] of Object.entries(list)) {
+        const k = folderKey(folder);
+        if (files.length) this.library[k] = [...(this.library[k] || []), ...files];
+      }
+      if (this.songName && this.isPlaying) { const name = this.songName; this.play(name); }   // switch over if a song is waiting
+    } catch { /* opened without serve.py: just use the made-up tunes */ }
+  }
+
+  localFiles(scene, song) {
+    const lib = this.library;
+    if (!lib || scene === 'check') return null;
+    return lib[folderKey(scene || '')] || lib[folderKey(song)] || lib[''] || null;
   }
 
   // -- internals -------------------------------------------------------------
@@ -182,12 +234,37 @@ class Music {
     const ac = this.setup();
     if (!ac) { this.isPlaying = false; this.isPaused = true; return; }   // audio not unlocked yet: resume() later
     // A fresh bus per run, so a pause can cut off notes that were already scheduled.
-    this.bus = ac.createGain(); this.bus.gain.value = this.song.vol; this.bus.connect(this.duck);
-    this.nextTime = ac.currentTime + 0.06;
+    this.bus = ac.createGain(); this.bus.gain.value = this.files ? FILE_VOL : this.song.vol; this.bus.connect(this.duck);
     this.isPlaying = true; this.isPaused = false;
+    if (this.files) {
+      if (!this.audio) this.openFile(ac);
+      this.audioSrc.connect(this.bus);
+      this.audio.play().catch(() => {});
+    } else {
+      this.nextTime = ac.currentTime + 0.06;
+    }
     clearInterval(this.timer);
     this.timer = setInterval(() => this.tick(), 25);
     this.tick();
+  }
+
+  /** Load the next of the player's own songs; when it ends the next one starts. */
+  openFile(ac) {
+    const el = new Audio(this.files[this.fileIndex % this.files.length]);
+    el.loop = this.files.length === 1;
+    el.addEventListener('ended', () => {
+      if (this.audio !== el) return;
+      this.fileIndex++; this.audioSrc.disconnect(); this.audio = null;
+      this.halt(); this.start();
+    });
+    el.addEventListener('error', () => {   // unplayable file: fall back to the made-up tune
+      if (this.audio !== el) return;
+      console.warn('Could not play', el.src);
+      this.audioSrc.disconnect(); this.audio = null;
+      this.halt(); this.files = null; this.score = compose(this.song); this.step = 0; this.start();
+    });
+    this.audio = el;
+    this.audioSrc = ac.createMediaElementSource(el);
   }
 
   halt() {
@@ -201,6 +278,10 @@ class Music {
       bus.gain.linearRampToValueAtTime(0, t + 0.04);
       setTimeout(() => bus.disconnect(), 120);
     }
+    const el = this.audio;
+    if (el) setTimeout(() => {   // after the quick fade: hold the song where it is (freeze dance)
+      if (this.audio === el && !this.isPlaying) { el.pause(); this.audioSrc.disconnect(); }
+    }, 50);
   }
 
   tick() {
@@ -212,6 +293,7 @@ class Music {
       this.ducked = talking;
       this.duck.gain.setTargetAtTime(talking ? 0.3 : 1, ac.currentTime, talking ? 0.05 : 0.4);
     }
+    if (this.files) return;   // a song file plays by itself
     const sixteenth = 60 / this.song.bpm / 4;
     if (this.nextTime < ac.currentTime - 0.2) this.nextTime = ac.currentTime + 0.02;   // tab was asleep: don't burst
     // Schedule ~0.4 s ahead so a slow camera frame on the main thread can't make the music stutter.
@@ -297,3 +379,4 @@ class Music {
 }
 
 export const music = new Music();
+music.loadLibrary();

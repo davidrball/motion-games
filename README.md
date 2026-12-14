@@ -41,6 +41,8 @@ Hold a hand on the 👤 button at the top right of the menu (or press **P**) to 
 
 Every screen has its own little tune: a bouncy one for the menu, faster ones for Fruit, Goalie and Fox Run, a dreamy one for Bubbles, and a soft one for the talking games (it also dips down whenever the game is speaking). The music is made on the fly in the browser, so there are no music files and nothing to license. Hold a hand on the 🎵 button on the menu (or press **V**) to step the volume through off, quiet, normal and loud; the choice is remembered.
 
+**Your own songs:** drop song files (mp3, m4a, ...) into the `music` folder next to `play.bat` and they play instead, on every screen. Or make a folder per game (`music/menu`, `music/fruit`, `music/freeze`, ...) to give each game its own songs. The folder is ignored by git, so the songs stay on your computer. Details are in [`music/README.txt`](music/README.txt).
+
 ## Action photos
 
 During each round the game grabs a few snapshots at exciting moments (a slice, a save, a pop, a jump). At the end it shows one as a polaroid and saves it as a JPEG to the `photos` folder next to `play.bat`.

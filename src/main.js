@@ -74,6 +74,7 @@ function setScene(name) {
   app.scene = sceneCache[name] ||= SCENES[name]();
   app.sceneName = name;
   // Each screen has its own song; a scene can pick one with `music = 'name'` (or null for none).
+  music.scene = name;
   music.play('music' in app.scene ? app.scene.music : (name in SCENE_SONGS ? SCENE_SONGS[name] : 'play'));
   app.scene.enter();
   quitBtn.reset();
