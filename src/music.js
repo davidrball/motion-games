@@ -1,5 +1,7 @@
-// Background music: little chiptune loops made on the fly with Web Audio, so
-// there are no music files to download and nothing to license.
+// Background music. Each screen plays, in order of preference:
+//   1. your own songs from the music/ folder (see music/README.txt),
+//   2. the free songs that come with the game (TRACKS below, credited on the Credits screen),
+//   3. a little chiptune loop made on the fly with Web Audio (add ?tunes to the URL to prefer these).
 //
 // Each song is a short recipe (tempo, key, chords, drum and bass style). The
 // melody is "composed" once from the song's seed: chord notes on the strong
@@ -46,7 +48,7 @@ export const SONGS = {
 /** Which song each screen plays when it opens. Games not listed get 'play'. */
 export const SCENE_SONGS = {
   menu: 'menu', fruit: 'fruit', goalie: 'goalie', bubbles: 'bubbles', run: 'run',
-  spell: 'learn', numbers: 'learn', sounds: 'learn', freeze: 'dance', check: null,
+  spell: 'learn', numbers: 'learn', sounds: 'learn', freeze: 'dance', credits: 'menu', check: null,
 };
 
 const DRUMS = {   // k = kick, s = snare, h = hi-hat, one character per 16th note
@@ -66,6 +68,22 @@ const CALM_RHYTHMS = [[0, 8], [0, 4, 8], [0, 6, 8, 12], [0, 8, 12]];
 // The player's own songs: files in music/<folder>/ (gitignored). Folder names are
 // forgiving: "Fox Run", "fox-run" and "run" all mean the Fox Run game.
 const FILE_VOL = 0.45;   // real songs are mixed much louder than the made-up tunes
+
+// Songs that come with the game, by song name. All by Kevin MacLeod (incompetech.com),
+// licensed CC BY 4.0, which only asks for the credit shown on the Credits screen.
+// They were loudness-matched and re-encoded to small Opus files in assets/music/.
+// Your own songs in music/ win over these; the made-up tunes are the last fallback.
+export const TRACKS = {
+  menu:    { file: 'carefree.ogg', title: 'Carefree' },
+  fruit:   { file: 'fluffing-a-duck.ogg', title: 'Fluffing a Duck' },
+  goalie:  { file: 'hustle.ogg', title: 'Hustle' },
+  bubbles: { file: 'easy-lemon.ogg', title: 'Easy Lemon' },
+  run:     { file: 'run-amok.ogg', title: 'Run Amok' },
+  learn:   { file: 'wallpaper.ogg', title: 'Wallpaper', vol: 0.6 },   // quieter under the talking games
+  dance:   { file: 'monkeys-spinning-monkeys.ogg', title: 'Monkeys Spinning Monkeys' },
+  play:    { file: 'pixel-peeker-polka.ogg', title: 'Pixel Peeker Polka - faster' },
+};
+export const MUSIC_CREDIT = { artist: 'Kevin MacLeod (incompetech.com)', license: 'Licensed under Creative Commons: By Attribution 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' };
 const FOLDER_ALIASES = {
   foxrun: 'run', fox: 'run', spellit: 'spell', spelling: 'spell', number: 'numbers', sound: 'sounds',
   freezedance: 'freeze', dance: 'freeze', balloontennis: 'balloon', tennis: 'balloon', bubble: 'bubbles',
@@ -141,6 +159,7 @@ class Music {
     this.step = 0; this.nextTime = 0; this.timer = null;
     this.out = null; this.duck = null; this.bus = null; this.noise = null;
     this.ducked = false;
+    this.noBundled = new URLSearchParams(location.search).has('tunes');
     this.scene = null;   // the screen that's open (set by the app), for picking the player's own songs
     this.library = null; this.files = null; this.audio = null; this.audioSrc = null; this.key = null;
   }
@@ -163,13 +182,17 @@ class Music {
    */
   play(name) {
     if (!name || !SONGS[name]) return this.stop();
-    const files = this.localFiles(this.scene, name);
+    let files = this.localFiles(this.scene, name), fileVol = FILE_VOL;
+    if (!files && TRACKS[name] && !this.noBundled) {
+      files = [`assets/music/${TRACKS[name].file}`];
+      fileVol = FILE_VOL * (TRACKS[name].vol ?? 1);
+    }
     const key = files ? `files:${files.join('|')}` : name;
     if (key === this.key && this.isPlaying) { this.songName = name; this.song = SONGS[name]; return; }
     this.stop();
     this.key = key; this.songName = name; this.song = SONGS[name];
     if (files) {
-      this.files = shuffle(files); this.fileIndex = 0;
+      this.files = shuffle(files); this.fileIndex = 0; this.fileVol = fileVol;
     } else {
       this.files = null; this.score = compose(this.song); this.step = 0;
     }
@@ -234,7 +257,7 @@ class Music {
     const ac = this.setup();
     if (!ac) { this.isPlaying = false; this.isPaused = true; return; }   // audio not unlocked yet: resume() later
     // A fresh bus per run, so a pause can cut off notes that were already scheduled.
-    this.bus = ac.createGain(); this.bus.gain.value = this.files ? FILE_VOL : this.song.vol; this.bus.connect(this.duck);
+    this.bus = ac.createGain(); this.bus.gain.value = this.files ? this.fileVol : this.song.vol; this.bus.connect(this.duck);
     this.isPlaying = true; this.isPaused = false;
     if (this.files) {
       if (!this.audio) this.openFile(ac);

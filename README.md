@@ -39,7 +39,7 @@ Hold a hand on the 👤 button at the top right of the menu (or press **P**) to 
 
 ## Music
 
-Every screen has its own little tune: a bouncy one for the menu, faster ones for Fruit, Goalie and Fox Run, a dreamy one for Bubbles, and a soft one for the talking games (it also dips down whenever the game is speaking). The music is made on the fly in the browser, so there are no music files and nothing to license. Hold a hand on the 🎵 button on the menu (or press **V**) to step the volume through off, quiet, normal and loud; the choice is remembered.
+Every screen has its own song: free tracks by Kevin MacLeod (CC BY 4.0, credited on the 📜 Credits screen and in [`assets/music/CREDITS.md`](assets/music/CREDITS.md)) for the menu and each game, softer music for the talking games (it also dips down whenever the game is speaking), and a little made-up chiptune tune as a backup if a song can't play (add `?tunes` to the address to hear those instead). Hold a hand on the 🎵 button on the menu (or press **V**) to step the volume through off, quiet, normal and loud; the choice is remembered.
 
 **Your own songs:** drop song files (mp3, m4a, ...) into the `music` folder next to `play.bat` and they play instead, on every screen. Or make a folder per game (`music/menu`, `music/fruit`, `music/freeze`, ...) to give each game its own songs. The folder is ignored by git, so the songs stay on your computer. Details are in [`music/README.txt`](music/README.txt).
 
@@ -62,6 +62,7 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | 7 | Sounds |
 | P | Switch between 1 and 2 players |
 | V | Music volume: off / quiet / normal / loud |
+| C | Credits |
 | B | Reach zone on/off |
 | 0 | Body check (skeleton view) |
 | R | Start a new round right away |

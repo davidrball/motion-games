@@ -22,7 +22,9 @@ export class Menu {
     // Music volume: each hold steps off -> quiet -> normal -> loud.
     this.musicBtn = new HoldButton({ emoji: '🎵', text: '', x: 0.72, y: 0.12, r: 4.5, color: '#4cc9f0', repeat: true,
       onSelect: () => music.cycleLevel() });
-    this.buttons.push(this.players, this.musicBtn);
+    // Small credits button in the corner (the free songs ask for a credit).
+    this.creditsBtn = new HoldButton({ emoji: '📜', text: 'Credits', x: 0.94, y: 0.84, r: 3.2, color: '#9b5de5', onSelect: () => app.setScene('credits') });
+    this.buttons.push(this.players, this.musicBtn, this.creditsBtn);
   }
 
   enter() {

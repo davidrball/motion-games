@@ -19,6 +19,7 @@ import { RunGame } from './scenes/run.js';
 import { SpellGame } from './scenes/spell.js';
 import { NumberGame } from './scenes/numbers.js';
 import { SoundGame } from './scenes/sounds.js';
+import { Credits } from './scenes/credits.js';
 import { PhotoBooth } from './photo.js';
 import { HoldButton, label } from './ui.js';
 
@@ -60,6 +61,7 @@ const SCENES = {
   numbers: () => new NumberGame(app),
   sounds: () => new SoundGame(app),
   check: () => new BodyCheck(app),
+  credits: () => new Credits(app),
 };
 const sceneCache = {};
 
@@ -175,6 +177,7 @@ addEventListener('keydown', (e) => {
   if (k === 'v') { app.musicNote = { text: `🎵 Music: ${music.cycleLevel()}`, until: performance.now() + 1500 }; return; }
   if (k === 'p') return app.setPlayers(app.settings.players === 1 ? 2 : 1);
   if (k === '0') return setScene('check');
+  if (k === 'c') return setScene('credits');
   if (k === 's' && app.sceneName === 'check') { app.settings.skeleton = !app.settings.skeleton; return; }
   app.scene?.onKey?.(k);
 });
