@@ -132,6 +132,7 @@ export class NumberGame {
     confetti(this.particles, this.stage);
     say(`You solved ${NAMES[PROBLEMS_PER_ROUND]} problems! Great counting!`);
     this.photo = this.app.photos.pick(); this.photoSaved = false;
+    this.app.stickers.roundOver('numbers');
     this.app.photos.save(this.photo, 'numbers').then((f) => { this.photoSaved = !!f; });
     this.startBtn.reset(); this.startBtn.y = 0.72; this.startBtn.text = 'Touch to play again!';
   }

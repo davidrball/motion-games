@@ -18,6 +18,8 @@ import { RunGame } from './scenes/run.js';
 import { SpellGame } from './scenes/spell.js';
 import { NumberGame } from './scenes/numbers.js';
 import { SoundGame } from './scenes/sounds.js';
+import { StickerBook } from './scenes/stickerbook.js';
+import { Stickers } from './stickers.js';
 import { PhotoBooth } from './photo.js';
 import { HoldButton } from './ui.js';
 
@@ -41,6 +43,7 @@ const app = {
 app.hands = new Hands(app.stage);
 if (params.has('debug')) window.app = app;   // handy in the browser console
 app.photos = new PhotoBooth(app.stage);
+app.stickers = new Stickers();
 app.hands.reach = localStorage.getItem('reach') !== '0';
 
 app.setPlayers = async (n) => {
@@ -59,6 +62,7 @@ const SCENES = {
   numbers: () => new NumberGame(app),
   sounds: () => new SoundGame(app),
   check: () => new BodyCheck(app),
+  stickers: () => new StickerBook(app),
 };
 const sceneCache = {};
 
@@ -167,6 +171,7 @@ addEventListener('keydown', (e) => {
   if (k === '5') return setScene('spell');
   if (k === '6') return setScene('numbers');
   if (k === '7') return setScene('sounds');
+  if (k === 'k') return setScene('stickers');
   if (k === 'b') { app.hands.reach = !app.hands.reach; localStorage.setItem('reach', app.hands.reach ? '1' : '0'); return; }
   if (k === 'p') return app.setPlayers(app.settings.players === 1 ? 2 : 1);
   if (k === '0') return setScene('check');
@@ -201,6 +206,7 @@ function frame(now) {
   stage.drawVideo(tracker.video);
   scene.draw(stage.ctx, now, pose);
   if (inGame) quitBtn.draw(stage.ctx, stage, now);
+  app.stickers.draw(stage.ctx, stage, now);   // "New sticker!" pop-up, over any screen
 
   $('debug').classList.toggle('hidden', !app.settings.debug);
   if (app.settings.debug) {

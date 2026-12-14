@@ -19,6 +19,8 @@ export class Menu {
     this.players = new HoldButton({ emoji: '👤', text: '1 player', x: 0.92, y: 0.12, r: 4.5, color: '#ffd23f', repeat: true,
       onSelect: () => app.setPlayers(app.settings.players === 1 ? 2 : 1) });
     this.buttons.push(this.players);
+    this.book = new HoldButton({ emoji: '📒', text: 'Stickers', x: 0.08, y: 0.12, r: 4.5, color: '#8ac926', onSelect: () => app.setScene('stickers') });
+    this.buttons.push(this.book);
   }
 
   enter() {
@@ -39,6 +41,11 @@ export class Menu {
     tint(ctx, stage, 'rgba(90, 40, 170, 0.45)', 'rgba(20, 90, 140, 0.35)');
     label(ctx, stage, 'Pick a game!', stage.w / 2, stage.h * 0.1, 9, '#ffd23f');
     for (const b of this.buttons) b.draw(ctx, stage, now);
+    if (this.app.stickers.unseen) {
+      // A sparkly badge on the sticker book when there's a new sticker to look at.
+      const c = this.book.center(stage);
+      drawEmoji(ctx, '✨', c.x + c.r * 0.8, c.y - c.r * 0.8, stage.unit * (2.5 + Math.sin(now / 200) * 0.5));
+    }
     if (!this.buttons.some((b) => b.hover)) {
       drawEmoji(ctx, '👋', stage.w / 2, stage.h * 0.57, stage.unit * 5, Math.sin(now / 200) * 0.3);
     }

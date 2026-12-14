@@ -242,6 +242,7 @@ export class RunGame {
     sfx.fanfare();
     confetti(this.particles, this.stage);
     this.photo = this.app.photos.pick();
+    this.app.stickers.roundOver('run', { score: this.score });
     this.app.photos.save(this.photo, 'run').then((f) => { this.photoSaved = !!f; });
   }
 

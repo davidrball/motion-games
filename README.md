@@ -37,6 +37,16 @@ Hands are mapped relative to each player's own body, not straight from the camer
 
 Hold a hand on the 👤 button at the top right of the menu (or press **P**) to switch to two players. Player 1 has pink and yellow hands and player 2 has blue and green. Everyone's hands count in every game, the goalie animals aim at either player, and Jump watches both of you. Scores are shared ("Together you ...").
 
+## Sticker book
+
+Every round can earn stickers: one for playing a game the first time, then more for big rounds (10 fruit, 10 saves, 40 bubbles...), for playing lots of rounds, and for big totals over time. The last sticker on each page is a gold one that takes real effort. New stickers pop up big at the end of the round, and the game says "You got a new sticker!".
+
+Hold a hand on the 📒 **Stickers** button at the top left of the menu (or press **K**) to open the book. There's one page per game; stickers you have are shiny, and the ones still to win show as dark shadows with a ❓, so a non-reader can see what's left. Hold a hand on the big arrows (or press ← →) to turn the page. A ✨ on the menu button means there's a new sticker to look at. Under each sticker is a short note for grown-ups saying how to win it.
+
+Stickers are saved in the browser on this computer (localStorage), so they stay between sessions. To start over, run `localStorage.removeItem('stickers')` in the browser console.
+
+Adding stickers for a new game: call `registerStickers()` from the game's file and `this.app.stickers.roundOver('mygame', { score })` when a round ends. See the top of `src/stickers.js`.
+
 ## Action photos
 
 During each round the game grabs a few snapshots at exciting moments (a slice, a save, a pop, a jump). At the end it shows one as a polaroid and saves it as a JPEG to the `photos` folder next to `play.bat`.
@@ -54,6 +64,7 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | 5 | Spell It |
 | 6 | Numbers |
 | 7 | Sounds |
+| K | Sticker book (← → turn pages) |
 | P | Switch between 1 and 2 players |
 | B | Reach zone on/off |
 | 0 | Body check (skeleton view) |
