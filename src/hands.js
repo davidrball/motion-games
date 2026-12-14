@@ -26,6 +26,22 @@ export class Hands {
     this.bodies = new Map();  // player -> smoothed body size, for the reach zone
     this.lastTime = null;
     this.reach = true;        // body-relative reach zone on/off (B key)
+    this.calibFor = () => null;   // set by the app: a player's measurements from the setup box
+  }
+
+  /**
+   * Body size in screen pixels: shoulder width, or 0.8x torso length if that's
+   * bigger (it stays steadier when someone turns sideways).
+   */
+  bodySize(pose) {
+    const stage = this.stage, P = pose.points;
+    const ls = stage.toScreen(P[11]), rs = stage.toScreen(P[12]);
+    let size = Math.hypot(ls.x - rs.x, ls.y - rs.y);
+    if (P[23].visibility > 0.5 && P[24].visibility > 0.5) {
+      const hy = (stage.toScreen(P[23]).y + stage.toScreen(P[24]).y) / 2;
+      size = Math.max(size, (hy - (ls.y + rs.y) / 2) * 0.8);
+    }
+    return size;
   }
 
   /**
@@ -43,15 +59,15 @@ export class Hands {
     const P = pose.points;
     const ls = stage.toScreen(P[11]), rs = stage.toScreen(P[12]);
     const sx = (ls.x + rs.x) / 2, sy = (ls.y + rs.y) / 2;
-    // Body size: shoulder width, or 0.8x torso length if that's bigger (it stays
-    // steadier when someone turns sideways). Smoothed so the stretch doesn't wobble.
-    let size = Math.hypot(ls.x - rs.x, ls.y - rs.y);
-    if (P[23].visibility > 0.5 && P[24].visibility > 0.5) {
-      const hy = (stage.toScreen(P[23]).y + stage.toScreen(P[24]).y) / 2;
-      size = Math.max(size, (hy - sy) * 0.8);
-    }
-    const prev = this.bodies.get(pose.id);
-    size = prev ? (learn ? prev + (size - prev) * 0.1 : prev) : size;
+    // Body size, smoothed so the stretch doesn't wobble. If the player stood in
+    // the setup box we already know their size standing still, so start from
+    // that and only follow it slowly (reaching, ducking and turning make the
+    // live measurement jump about); it still adjusts if they step closer.
+    let size = this.bodySize(pose);
+    const calib = this.calibFor(pose);
+    let prev = this.bodies.get(pose.id);
+    if (!prev && calib?.handSize) prev = calib.handSize;
+    size = prev ? (learn ? prev + (size - prev) * (calib ? 0.03 : 0.1) : prev) : size;
     if (learn) this.bodies.set(pose.id, size);
     if (size < 5) return raw;
 
