@@ -10,7 +10,17 @@ import { LM } from '../pose.js';
 import { say } from '../speech.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
+import { registerStickers } from '../stickers.js';
 import { rand, pick, label, tint, drawEmoji, drawTimer, confetti, updateParticles, drawParticles, HoldButton, PARTY_COLORS } from '../ui.js';
+
+registerStickers('balloon', { emoji: '🎈', name: 'Balloon', stickers: [
+  { id: 'balloon-play', emoji: '🎈', rounds: 1, hint: 'Play a round' },
+  { id: 'balloon-10', emoji: '🪁', score: 10, hint: '10 bops in one round' },
+  { id: 'balloon-streak10', emoji: '🌈', test: (s) => s.bestStreak >= 10, hint: '10 bops in a row' },
+  { id: 'balloon-rounds', emoji: '☁️', rounds: 5, hint: 'Play 5 rounds' },
+  { id: 'balloon-total', emoji: '🎪', total: 150, hint: '150 bops in all' },
+  { id: 'balloon-streak25', emoji: '🏆', test: (s) => s.bestStreak >= 25, gold: true, hint: '25 bops in a row' },
+] });
 
 const ROUND_SECONDS = Number(new URLSearchParams(location.search).get('round')) || 60;
 const BALLOON_R = 8;        // stage units
@@ -162,6 +172,7 @@ export class BalloonGame {
     this.state = 'done'; this.doneAt = performance.now();
     this.newBest = this.score > this.best;
     if (this.newBest) { this.best = this.score; localStorage.setItem('balloon.best', String(this.best)); }
+    this.app.stickers?.roundOver('balloon', { score: this.score, bestStreak: this.bestStreak });
     this.startBtn.reset(); this.startBtn.y = 0.68; this.startBtn.text = 'Touch the balloon to play again!';
     sfx.fanfare();
     confetti(this.particles, this.stage);

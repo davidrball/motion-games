@@ -23,6 +23,8 @@ import { BowlingGame } from './scenes/bowling.js';
 import { BalloonGame } from './scenes/balloon.js';
 import { FreezeGame } from './scenes/freeze.js';
 import { Credits } from './scenes/credits.js';
+import { StickerBook } from './scenes/stickerbook.js';
+import { Stickers } from './stickers.js';
 import { PhotoBooth } from './photo.js';
 import { HoldButton, label } from './ui.js';
 
@@ -46,6 +48,7 @@ const app = {
 app.hands = new Hands(app.stage);
 if (params.has('debug')) window.app = app;   // handy in the browser console
 app.photos = new PhotoBooth(app.stage);
+app.stickers = new Stickers();
 app.hands.reach = localStorage.getItem('reach') !== '0';
 
 app.setPlayers = async (n) => {
@@ -68,6 +71,7 @@ const SCENES = {
   freeze: () => new FreezeGame(app),
   check: () => new BodyCheck(app),
   credits: () => new Credits(app),
+  stickers: () => new StickerBook(app),
 };
 const sceneCache = {};
 
@@ -182,6 +186,7 @@ addEventListener('keydown', (e) => {
   if (k === '8') return setScene('bowling');
   if (k === '9') return setScene('balloon');
   if (k === 'z') return setScene('freeze');
+  if (k === 'k') return setScene('stickers');
   if (k === 'b') { app.hands.reach = !app.hands.reach; localStorage.setItem('reach', app.hands.reach ? '1' : '0'); return; }
   if (k === 'v') { app.musicNote = { text: `🎵 Music: ${music.cycleLevel()}`, until: performance.now() + 1500 }; return; }
   if (k === 'p') return app.setPlayers(app.settings.players === 1 ? 2 : 1);
@@ -219,6 +224,7 @@ function frame(now) {
   scene.draw(stage.ctx, now, pose);
   if (inGame) quitBtn.draw(stage.ctx, stage, now);
   if (app.musicNote && now < app.musicNote.until) label(stage.ctx, stage, app.musicNote.text, stage.w / 2, stage.h * 0.08, 5, '#fff');
+  app.stickers.draw(stage.ctx, stage, now);   // "New sticker!" pop-up, over any screen
 
   $('debug').classList.toggle('hidden', !app.settings.debug);
   if (app.settings.debug) {

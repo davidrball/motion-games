@@ -14,7 +14,17 @@ import { say } from '../speech.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
 import { PLAYER_COLORS } from '../hands.js';
+import { registerStickers } from '../stickers.js';
 import { rand, pick, label, drawEmoji, confetti, updateParticles, drawParticles, HoldButton, roundRect, PARTY_COLORS } from '../ui.js';
+
+registerStickers('freeze', { emoji: '💃', name: 'Freeze Dance', stickers: [
+  { id: 'freeze-play', emoji: '💃', rounds: 1, hint: 'Play a round' },
+  { id: 'freeze-3', emoji: '❄️', score: 3, hint: 'Freeze 3 times in one round' },
+  { id: 'freeze-rounds', emoji: '🪩', rounds: 5, hint: 'Play 5 rounds' },
+  { id: 'freeze-total', emoji: '⛄', total: 30, hint: '30 freezes in all' },
+  { id: 'freeze-5', emoji: '🧊', score: 5, hint: 'Freeze 5 times in one round' },
+  { id: 'freeze-perfect', emoji: '🏆', test: (s) => s.perfect, gold: true, hint: 'Freeze every time in one round' },
+] });
 
 const params = new URLSearchParams(location.search);
 const FREEZES = 6;
@@ -55,7 +65,7 @@ export class FreezeGame {
     this.state = state;    // 'ready' | 'play' | 'done'
     this.phase = 'dance';  // during play: 'dance' | 'freeze' | 'show'
     this.phaseT = 0; this.phaseLen = 0;
-    this.freezeN = 0; this.score = 0;
+    this.freezeN = 0; this.score = 0; this.allFrozen = 0;
     this.motion = new Map();   // player id -> { prev, time, level, sum, n, result }
     this.particles = []; this.notes = []; this.popups = [];
     this.photo = null; this.photoSaved = false;
@@ -120,6 +130,7 @@ export class FreezeGame {
     this.score += frozen;
     const { w, h } = this.stage;
     if (frozen && frozen === total) {
+      this.allFrozen++;
       sfx.cheer(); confetti(this.particles, this.stage, 60);
       say(pick(['Great freezing!', 'You froze like a statue!', 'Super freeze!']));
       this.app.photos.snap(now);
@@ -201,6 +212,7 @@ export class FreezeGame {
     this.musicOff();
     this.newBest = this.score > this.best;
     if (this.newBest) { this.best = this.score; localStorage.setItem('freeze.best', String(this.best)); }
+    this.app.stickers?.roundOver('freeze', { score: this.score, perfect: this.allFrozen === FREEZES });
     this.startBtn.reset(); this.startBtn.y = 0.68; this.startBtn.text = 'Touch to dance again!';
     sfx.fanfare();
     confetti(this.particles, this.stage);

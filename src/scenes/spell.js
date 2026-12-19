@@ -201,6 +201,7 @@ export class SpellGame {
     say(`You spelled ${WORDS_PER_ROUND} words! Amazing!`);
     this.photo = this.app.photos.pick();
     this.photoSaved = false;
+    this.app.stickers.roundOver('spell');
     this.app.photos.save(this.photo, 'spell').then((f) => { this.photoSaved = !!f; });
     this.startBtn.reset(); this.startBtn.y = 0.72; this.startBtn.text = 'Touch to spell more!';
   }

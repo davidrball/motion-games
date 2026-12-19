@@ -45,6 +45,15 @@ Hold a hand on the 👤 button at the top right of the menu (or press **P**) to 
 Every screen has its own song: free tracks by Kevin MacLeod (CC BY 4.0, credited on the 📜 Credits screen and in [`assets/music/CREDITS.md`](assets/music/CREDITS.md)) for the menu and each game, softer music for the talking games (it also dips down whenever the game is speaking), and a little made-up chiptune tune as a backup if a song can't play (add `?tunes` to the address to hear those instead). Hold a hand on the 🎵 button on the menu (or press **V**) to step the volume through off, quiet, normal and loud; the choice is remembered.
 
 **Your own songs:** drop song files (mp3, m4a, ...) into the `music` folder next to `play.bat` and they play instead, on every screen. Or make a folder per game (`music/menu`, `music/fruit`, `music/freeze`, ...) to give each game its own songs. The folder is ignored by git, so the songs stay on your computer. Details are in [`music/README.txt`](music/README.txt).
+## Sticker book
+
+Every round can earn stickers: one for playing a game the first time, then more for big rounds (10 fruit, 10 saves, 40 bubbles...), for playing lots of rounds, and for big totals over time. The last sticker on each page is a gold one that takes real effort. New stickers pop up big at the end of the round, and the game says "You got a new sticker!".
+
+Hold a hand on the 📒 **Stickers** button at the top left of the menu (or press **K**) to open the book. There's one page per game; stickers you have are shiny, and the ones still to win show as dark shadows with a ❓, so a non-reader can see what's left. Hold a hand on the big arrows (or press ← →) to turn the page. A ✨ on the menu button means there's a new sticker to look at. Under each sticker is a short note for grown-ups saying how to win it.
+
+Stickers are saved in the browser on this computer (localStorage), so they stay between sessions. To start over, run `localStorage.removeItem('stickers')` in the browser console.
+
+Adding stickers for a new game: call `registerStickers()` from the game's file and `this.app.stickers.roundOver('mygame', { score })` when a round ends. See the top of `src/stickers.js`.
 
 ## Action photos
 
@@ -66,6 +75,7 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | 8 | Bowling |
 | 9 | Balloon |
 | Z | Freeze Dance |
+| K | Sticker book (← → turn pages) |
 | P | Switch between 1 and 2 players |
 | V | Music volume: off / quiet / normal / loud |
 | C | Credits |

@@ -14,7 +14,17 @@ import { say } from '../speech.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
 import { PLAYER_COLORS } from '../hands.js';
+import { registerStickers } from '../stickers.js';
 import { rand, pick, label, tint, drawEmoji, confetti, updateParticles, drawParticles, HoldButton, roundRect, PARTY_COLORS } from '../ui.js';
+
+registerStickers('bowling', { emoji: '🎳', name: 'Bowling', stickers: [
+  { id: 'bowling-play', emoji: '🎳', rounds: 1, hint: 'Play a round' },
+  { id: 'bowling-strike', emoji: '💥', test: (s) => s.strikes >= 1, hint: 'Get a strike' },
+  { id: 'bowling-30', emoji: '🎯', score: 30, hint: '30 pins in one round' },
+  { id: 'bowling-rounds', emoji: '👟', rounds: 5, hint: 'Play 5 rounds' },
+  { id: 'bowling-total', emoji: '🏅', total: 200, hint: '200 pins in all' },
+  { id: 'bowling-3strikes', emoji: '🏆', test: (s) => s.strikes >= 3, gold: true, hint: '3 strikes in one round' },
+] });
 
 const FRAMES = 5;
 const Z_SCALE = 8;           // one unit of z is this many units of x
@@ -51,7 +61,7 @@ export class BowlingGame {
     this.state = state;   // 'ready' | 'play' | 'done'
     this.phase = 'aim';   // during play: 'aim' | 'rolling' | 'settle'
     this.phaseT = 0;
-    this.frame = 1; this.roll = 1; this.score = 0; this.frameScores = [];
+    this.frame = 1; this.roll = 1; this.score = 0; this.frameScores = []; this.strikes = 0;
     this.ball = { x: 0, z: 0.03, vx: 0, vz: 0, spin: 0 };
     this.particles = []; this.popups = [];
     this.photo = null; this.photoSaved = false;
@@ -213,7 +223,7 @@ export class BowlingGame {
     if (allDown && this.roll === 1) {
       this.popup('STRIKE!', w / 2, h * 0.3, '#ffd23f', 16); sfx.fanfare(); say('Strike!');
       confetti(this.particles, this.stage, 120);
-      this.strike = true;
+      this.strikes++;
     } else if (allDown) {
       this.popup('SPARE!', w / 2, h * 0.3, '#ffd23f', 14); sfx.cheer(); say('Spare!');
       confetti(this.particles, this.stage, 60);
@@ -244,6 +254,7 @@ export class BowlingGame {
     this.state = 'done'; this.doneAt = performance.now();
     this.newBest = this.score > this.best;
     if (this.newBest) { this.best = this.score; localStorage.setItem('bowling.best', String(this.best)); }
+    this.app.stickers?.roundOver('bowling', { score: this.score, strikes: this.strikes });
     this.startBtn.reset(); this.startBtn.y = 0.68; this.startBtn.text = 'Touch the pins to play again!';
     sfx.fanfare();
     confetti(this.particles, this.stage);
