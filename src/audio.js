@@ -14,6 +14,9 @@ export function unlockAudio() {
   if (ac.state === 'suspended') ac.resume();
 }
 
+/** The shared AudioContext (null until the Start button unlocks audio). Used by music.js. */
+export function audioContext() { return ac; }
+
 function env(gainNode, t, attack, peak, decay) {
   gainNode.gain.setValueAtTime(0.0001, t);
   gainNode.gain.exponentialRampToValueAtTime(peak, t + attack);

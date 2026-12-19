@@ -9,6 +9,7 @@ import { Stage } from './stage.js';
 import { Hands } from './hands.js';
 import { PromptBox, coachState } from './coach.js';
 import { unlockAudio } from './audio.js';
+import { music, SCENE_SONGS } from './music.js';
 import { BodyCheck } from './scenes/bodycheck.js';
 import { FruitGame } from './scenes/fruit.js';
 import { GoalieGame } from './scenes/goalie.js';
@@ -21,8 +22,9 @@ import { SoundGame } from './scenes/sounds.js';
 import { BowlingGame } from './scenes/bowling.js';
 import { BalloonGame } from './scenes/balloon.js';
 import { FreezeGame } from './scenes/freeze.js';
+import { Credits } from './scenes/credits.js';
 import { PhotoBooth } from './photo.js';
-import { HoldButton } from './ui.js';
+import { HoldButton, label } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -65,6 +67,7 @@ const SCENES = {
   balloon: () => new BalloonGame(app),
   freeze: () => new FreezeGame(app),
   check: () => new BodyCheck(app),
+  credits: () => new Credits(app),
 };
 const sceneCache = {};
 
@@ -78,6 +81,9 @@ function setScene(name) {
   app.scene?.exit?.();
   app.scene = sceneCache[name] ||= SCENES[name]();
   app.sceneName = name;
+  // Each screen has its own song; a scene can pick one with `music = 'name'` (or null for none).
+  music.scene = name;
+  music.play('music' in app.scene ? app.scene.music : (name in SCENE_SONGS ? SCENE_SONGS[name] : 'play'));
   app.scene.enter();
   quitBtn.reset();
   if (location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
@@ -177,8 +183,10 @@ addEventListener('keydown', (e) => {
   if (k === '9') return setScene('balloon');
   if (k === 'z') return setScene('freeze');
   if (k === 'b') { app.hands.reach = !app.hands.reach; localStorage.setItem('reach', app.hands.reach ? '1' : '0'); return; }
+  if (k === 'v') { app.musicNote = { text: `🎵 Music: ${music.cycleLevel()}`, until: performance.now() + 1500 }; return; }
   if (k === 'p') return app.setPlayers(app.settings.players === 1 ? 2 : 1);
   if (k === '0') return setScene('check');
+  if (k === 'c') return setScene('credits');
   if (k === 's' && app.sceneName === 'check') { app.settings.skeleton = !app.settings.skeleton; return; }
   app.scene?.onKey?.(k);
 });
@@ -210,6 +218,7 @@ function frame(now) {
   stage.drawVideo(tracker.video);
   scene.draw(stage.ctx, now, pose);
   if (inGame) quitBtn.draw(stage.ctx, stage, now);
+  if (app.musicNote && now < app.musicNote.until) label(stage.ctx, stage, app.musicNote.text, stage.w / 2, stage.h * 0.08, 5, '#fff');
 
   $('debug').classList.toggle('hidden', !app.settings.debug);
   if (app.settings.debug) {

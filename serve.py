@@ -22,6 +22,8 @@ _args = [a for a in sys.argv[1:] if not a.startswith("--")]
 PORT = int(_args[0]) if _args else 8765
 ROOT = Path(__file__).resolve().parent
 PHOTOS = ROOT / "photos"
+MUSIC = ROOT / "music"
+AUDIO_TYPES = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".webm"}
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
 
@@ -35,6 +37,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         ".css": "text/css",
         ".html": "text/html",
         ".json": "application/json",
+        ".mp3": "audio/mpeg",
+        ".m4a": "audio/mp4",
+        ".aac": "audio/aac",
+        ".ogg": "audio/ogg",
+        ".oga": "audio/ogg",
+        ".opus": "audio/ogg",
+        ".wav": "audio/wav",
+        ".flac": "audio/flac",
+        ".webm": "audio/webm",
     }
 
     def __init__(self, *args, **kwargs):
@@ -43,6 +54,30 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
+
+    def do_GET(self):
+        if urlparse(self.path).path == "/music-list":
+            return self.send_music_list()
+        return super().do_GET()
+
+    def send_music_list(self):
+        """List the song files in music/ (your own songs, never committed): {"folder": ["music/folder/song.mp3"]}.
+
+        Files directly in music/ are listed under "" and play everywhere that has no folder of its own.
+        """
+        songs = {}
+        if MUSIC.is_dir():
+            for f in sorted(MUSIC.rglob("*")):
+                if f.is_file() and f.suffix.lower() in AUDIO_TYPES:
+                    rel = f.relative_to(MUSIC)
+                    folder = rel.parts[0] if len(rel.parts) > 1 else ""
+                    songs.setdefault(folder, []).append("music/" + rel.as_posix())
+        body = json.dumps(songs).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_POST(self):
         """Save an end-of-round action photo to photos/."""
