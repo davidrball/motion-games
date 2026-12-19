@@ -139,6 +139,7 @@ export class SoundGame {
     confetti(this.particles, this.stage);
     say('You found all the first sounds! Amazing!');
     this.photo = this.app.photos.pick(); this.photoSaved = false;
+    this.app.stickers.roundOver('sounds');
     this.app.photos.save(this.photo, 'sounds').then((f) => { this.photoSaved = !!f; });
     this.startBtn.reset(); this.startBtn.y = 0.72; this.startBtn.text = 'Touch to play again!';
   }

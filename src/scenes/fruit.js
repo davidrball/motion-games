@@ -184,6 +184,7 @@ export class FruitGame {
     sfx.fanfare();
     confetti(this.particles, this.stage);
     this.photo = this.app.photos.pick();
+    this.app.stickers.roundOver('fruit', { score: this.score });
     this.app.photos.save(this.photo, 'fruit').then((f) => { this.photoSaved = !!f; });
   }
 

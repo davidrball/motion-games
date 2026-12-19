@@ -21,13 +21,26 @@ nothing is uploaded) turns their body into the controller.
 - **Fruit Splat** (key `1`): big, slow fruit get tossed up; touch them with either hand to slice them. No bombs, no lives, no way to lose. Slice the watermelon to start and to play again. The best score is remembered.
 - **Goalie** (key `2`): friendly animals kick soccer balls at you. A glowing ring shows where each ball is going; put a hand there to make a save. Misses just shake the net.
 - **Bubbles** (key `3`): bubbles float up from the floor; pop them with any part of your body (hands, head, elbows, knees, feet). Some have little creatures inside that float away when you set them free.
-- **Fox Run** (key `4`): a little fox runs down a forest path into the screen and your body steers it. Jump over logs, duck under low leafy branches, and lean or step left and right to dodge mushrooms and grab stars. Every obstacle is announced early ("JUMP!", "DUCK!", "MOVE!") and misses are just a bonk. A small mirror picture of the camera sits in the corner. It learns where "the middle" and your normal height are while you wait to start, so stand still for a moment first. Needs your whole body in view.
+- **Fox Run** (key `4`): a little fox runs down a forest path into the screen and your body steers it. Jump over logs, duck under low leafy branches, and lean or step left and right to dodge mushrooms and grab stars. Every obstacle is announced early ("JUMP!", "DUCK!", "MOVE!") and misses are just a bonk. A small mirror picture of the camera sits in the corner. It starts from where you stood in the setup box, and keeps learning "the middle" and your normal height while you wait to start. Needs your whole body in view.
 - **Spell It** (key `5`): a picture (a cat, a bus, a frog...) with its word underneath in dashed outline letters. Letter tiles sit around the edges; rest a hand on one to pick it up, carry it to the matching outline and it snaps in. Wrong letters wiggle and go back. The game talks: it asks "Can you spell cat?", says each letter as you pick it up, and spells the word out loud at the end. Five words per round, 2 to 4 letters each. Grown-ups: **N** skips a word (also in Numbers and Sounds).
 - **Numbers** (key `6`): an addition problem shown with pictures to count ("2 fish + 1 fish = ?"). Carry the right number from the edges to the ? box; the pictures then bounce one by one while the game counts out loud. Five problems per round; sums start up to 5 and go up to 10.
 - **Sounds** (key `7`): a big letter and "What starts with B? Buh, buh." Picture cards sit around the edges; carry the one that starts with that sound to the letter. It says each picture's name when picked up, and explains wrong ones ("Cat starts with C. Try another one!"). Six per round.
+- **Bowling** (key `8`): stand where you want to aim (the ball follows you left and right), then swing an arm up fast to roll it. Bumpers are always on, the ball and pins are big, and there are five frames of two rolls. With two players you take turns, one frame each. Grown-ups: **T** rolls the ball for testing.
+- **Balloon** (key `9`): balloon tennis. A slow, floaty balloon drifts down; bop it back up with your hands (or your head!). Every bop counts, and every 10 in a row gets a cheer. If it touches the floor it just bounces and the streak starts again. Two players get two balloons.
+- **Freeze Dance** (key `Z`): music plays and you dance; when it stops, FREEZE! The game checks that you hold still for about three seconds, then gives a star (or a giggly "Wiggly!"). Six freezes per round, and with two players each of you is checked. If it's too strict or too easy, add `?still=1.5` (easier) or `?still=0.8` (stricter) to the URL; press **D** during the game to see everyone's wiggle number.
 - **Body check** (key `0`): the camera with a skeleton overlay, for setting up the room.
 
 On Mac/Linux run `python3 serve.py` instead.
+
+## Step into the box
+
+The first time you pick a game, a dashed box appears on the camera picture. Stand in it, head to feet, and hold still for a moment; the bar along the bottom fills up and it says "Got you!". The game talks the player through it ("Step back so I can see your feet!", "Step this way"). This does three things:
+
+- **Locks onto the player**, so someone walking through behind (or in front) is ignored. The game keeps following the kid it saw in the box, by where they are and how big they look. If the player leaves, nobody else takes over for a few seconds, and a much bigger person (a grown-up) isn't picked up for about 10 seconds.
+- **Checks the whole body is in view**, which Fox Run needs.
+- **Measures the player standing still**, which the reach zone and Fox Run start from instead of guessing.
+
+It doesn't come back every game, only when the player has been out of view for a while or you switch between 1 and 2 players. With two players there are two boxes, one each. Grown-ups: **C** redoes it, **N** skips it, and **L** turns lock-on (and the box) off entirely, back to "follow the closest person". Lock-on makes the tracker look for one extra person, which costs a little speed; the D panel shows the frame rate if you want to compare.
 
 ## Reach zone
 
@@ -36,6 +49,21 @@ Hands are mapped relative to each player's own body, not straight from the camer
 ## Two players
 
 Hold a hand on the 👤 button at the top right of the menu (or press **P**) to switch to two players. Player 1 has pink and yellow hands and player 2 has blue and green. Everyone's hands count in every game, the goalie animals aim at either player, and Jump watches both of you. Scores are shared ("Together you ...").
+
+## Music
+
+Every screen has its own song: free tracks by Kevin MacLeod (CC BY 4.0, credited on the 📜 Credits screen and in [`assets/music/CREDITS.md`](assets/music/CREDITS.md)) for the menu and each game, softer music for the talking games (it also dips down whenever the game is speaking), and a little made-up chiptune tune as a backup if a song can't play (add `?tunes` to the address to hear those instead). Hold a hand on the 🎵 button on the menu (or press **V**) to step the volume through off, quiet, normal and loud; the choice is remembered.
+
+**Your own songs:** drop song files (mp3, m4a, ...) into the `music` folder next to `play.bat` and they play instead, on every screen. Or make a folder per game (`music/menu`, `music/fruit`, `music/freeze`, ...) to give each game its own songs. The folder is ignored by git, so the songs stay on your computer. Details are in [`music/README.txt`](music/README.txt).
+## Sticker book
+
+Every round can earn stickers: one for playing a game the first time, then more for big rounds (10 fruit, 10 saves, 40 bubbles...), for playing lots of rounds, and for big totals over time. The last sticker on each page is a gold one that takes real effort. New stickers pop up big at the end of the round, and the game says "You got a new sticker!".
+
+Hold a hand on the 📒 **Stickers** button at the top left of the menu (or press **K**) to open the book. There's one page per game; stickers you have are shiny, and the ones still to win show as dark shadows with a ❓, so a non-reader can see what's left. Hold a hand on the big arrows (or press ← →) to turn the page. A ✨ on the menu button means there's a new sticker to look at. Under each sticker is a short note for grown-ups saying how to win it.
+
+Stickers are saved in the browser on this computer (localStorage), so they stay between sessions. To start over, run `localStorage.removeItem('stickers')` in the browser console.
+
+Adding stickers for a new game: call `registerStickers()` from the game's file and `this.app.stickers.roundOver('mygame', { score })` when a round ends. See the top of `src/stickers.js`.
 
 ## Action photos
 
@@ -54,9 +82,18 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | 5 | Spell It |
 | 6 | Numbers |
 | 7 | Sounds |
+| 8 | Bowling |
+| 9 | Balloon |
+| Z | Freeze Dance |
+| K | Sticker book (← → turn pages) |
 | P | Switch between 1 and 2 players |
+| V | Music volume: off / quiet / normal / loud |
+| I | Credits |
 | B | Reach zone on/off |
 | 0 | Body check (skeleton view) |
+| C | Redo the "step into the box" setup |
+| N | Skip the setup box (also skips a word in Spell It, Numbers and Sounds) |
+| L | Lock-on to the player on/off |
 | R | Start a new round right away |
 | F | Fullscreen on/off |
 | D | Info panel: tracking speed, model, camera picker |
@@ -92,6 +129,9 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/grab.js`: pick-up-and-carry for tiles (used by Numbers and Sounds)
 - `src/scenes/numbers.js`: Numbers
 - `src/scenes/sounds.js`: Sounds (picture list at the top of the file)
+- `src/scenes/bowling.js`: Bowling
+- `src/scenes/balloon.js`: Balloon (balloon tennis)
+- `src/scenes/freeze.js`: Freeze Dance (uses the shared music player when there is one, else a small built-in beat)
 - `src/photo.js`: action photos and the end-of-round screen
 - `src/scenes/bodycheck.js`: skeleton view
 - `vendor/mediapipe/`: `@mediapipe/tasks-vision` 1.3.0 (Apache 2.0)
@@ -105,4 +145,4 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 3. ✅ Picture menu (hold a hand to pick) and Goalie
 4. ✅ Bubbles, two players, action photos
 5. ✅ Reach zone for the screen edges; Fox Run replaces Jump & Duck
-6. Bowling, tennis, more
+6. ✅ Bowling, balloon tennis, freeze dance

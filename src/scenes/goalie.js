@@ -190,6 +190,7 @@ export class GoalieGame {
     sfx.fanfare();
     confetti(this.particles, this.stage);
     this.photo = this.app.photos.pick();
+    this.app.stickers.roundOver('goalie', { score: this.score });
     this.app.photos.save(this.photo, 'goalie').then((f) => { this.photoSaved = !!f; });
   }
 

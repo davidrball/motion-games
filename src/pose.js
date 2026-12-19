@@ -11,6 +11,7 @@
 // swipes stay responsive while still-standing jitter is removed.
 
 import { FilesetResolver, PoseLandmarker } from '../vendor/mediapipe/vision_bundle.mjs';
+import { PlayerLock, measure } from './lock.js';
 
 // MediaPipe BlazePose landmark indices we care about.
 export const LM = {
@@ -88,6 +89,8 @@ export class PoseTracker {
     this.landmarker = landmarker;
     this.video = document.createElement('video');
     this.video.playsInline = true; this.video.muted = true; this.video.autoplay = true;
+    this.lock = new PlayerLock();   // who the players are (see lock.js)
+    this.candidates = [];      // everyone MediaPipe saw this frame, players or not (mirrored, unsmoothed)
     this.maxPlayers = 1;
     this.slots = [];           // one per tracked person, kept stable across frames
     this.lastVideoTime = -1;
@@ -96,11 +99,28 @@ export class PoseTracker {
     this.fps = 0; this._fpsT = performance.now(); this._fpsN = 0;
   }
 
-  /** 1 or 2 players. Two-player tracking costs a little more speed. */
+  /**
+   * 1 or 2 players. With lock-on, MediaPipe looks for one extra person so it
+   * keeps following the player when someone else walks into the picture
+   * (otherwise it might swap to them). Each extra person costs a little speed.
+   */
   async setPlayers(n) {
     this.maxPlayers = n;
-    await this.landmarker.setOptions({ numPoses: n });
+    await this.landmarker.setOptions({ numPoses: n + (this.lock.enabled ? 1 : 0) });
     this.slots = []; this.poses = []; this.pose = null;
+    this.lock.clear();
+  }
+
+  /** Lock-on on/off (L key). Off is the old behaviour: track the closest people. */
+  async setLock(on) {
+    this.lock.enabled = on;
+    await this.setPlayers(this.maxPlayers);
+  }
+
+  /** Make `candidate` (from this.candidates) player `i`, e.g. from the setup box. */
+  lockOn(i, candidate, calib = null) {
+    this.lock.set(i, candidate.det, performance.now(), calib);
+    this.slots = [];   // start each player's smoothing fresh on their new body
   }
 
   async startCamera(deviceId) {
@@ -135,10 +155,9 @@ export class PoseTracker {
 
     // Match each detected person to the slot they were in last frame (nearest
     // shoulders), so player 1 stays player 1 even if the model lists them second.
-    const dets = (result.landmarks || []).map((raw) => {
-      const ls = raw[LM.LEFT_SHOULDER], rs = raw[LM.RIGHT_SHOULDER];
-      return { raw, cx: 1 - (ls.x + rs.x) / 2, cy: (ls.y + rs.y) / 2 };
-    });
+    const everyone = (result.landmarks || []).map((raw) => ({ raw, ...measure(raw) }));
+    this.candidates = everyone.map((det) => ({ det, points: det.raw.map((p) => ({ x: 1 - p.x, y: p.y, visibility: p.visibility ?? 1 })) }));
+    const dets = this.lock.select(everyone, this.maxPlayers, now);   // lock-on: only the players
     const used = new Set();
     for (const slot of this.slots) {
       let best = -1, bestD = 0.3;

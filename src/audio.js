@@ -14,6 +14,9 @@ export function unlockAudio() {
   if (ac.state === 'suspended') ac.resume();
 }
 
+/** The shared AudioContext (null until the Start button unlocks audio). Used by music.js. */
+export function audioContext() { return ac; }
+
 function env(gainNode, t, attack, peak, decay) {
   gainNode.gain.setValueAtTime(0.0001, t);
   gainNode.gain.exponentialRampToValueAtTime(peak, t + attack);
@@ -73,4 +76,21 @@ export const sfx = {
   duckCue() { tone(900, { slideTo: 350, dur: 0.22, vol: 0.15, type: 'triangle' }); },
   bonk() { tone(260, { slideTo: 140, dur: 0.18, vol: 0.25, type: 'square' }); },
   tick() { tone(1200, { dur: 0.05, vol: 0.08, type: 'square' }); },
+  /** Bowling ball rumbling down the lane. */
+  roll(dur = 1.5) { noise({ dur, vol: 0.18, from: 120, to: 220, q: 0.8 }); tone(70, { dur, vol: 0.2, type: 'triangle' }); },
+  /** Pins clattering; more pins, more clatter. */
+  pins(n = 1) {
+    for (let i = 0; i < Math.min(8, 2 + n); i++) {
+      tone(rand(900, 1700), { type: 'square', at: i * rand(0.02, 0.05), dur: 0.06, vol: 0.06 });
+      noise({ at: i * 0.03, dur: 0.08, vol: 0.12, from: 2500, to: 1200, q: 3 });
+    }
+  },
+  /** Soft "boing" for a balloon bop; pitch climbs with the streak. */
+  boing(n = 0) { const f = PENTATONIC[n % PENTATONIC.length] / 2; tone(f, { slideTo: f * 1.6, dur: 0.16, vol: 0.3, type: 'sine' }); },
+  freeze() { tone(1400, { slideTo: 2600, dur: 0.25, vol: 0.12, type: 'triangle' }); noise({ dur: 0.3, vol: 0.12, from: 6000, to: 9000, q: 2 }); },
 };
+
+const rand = (a, b) => a + Math.random() * (b - a);
+
+/** The shared audio output, for games that make their own sounds (null until Start is pressed). */
+export function audioOut() { return ac ? { ac, master } : null; }
