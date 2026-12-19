@@ -20,7 +20,7 @@ Each track: Licensed under Creative Commons: By Attribution 4.0,
 https://creativecommons.org/licenses/by/4.0/
 
 The same credits appear in the game on the Credits screen (📜 on the menu, or
-the C key).
+the I key).
 
 Kevin MacLeod asks streamers to email him so the game's title can be
 whitelisted for content-ID; see https://incompetech.com/music/royalty-free/faq.html.

@@ -86,7 +86,11 @@ export class RunGame {
       const sw = Math.max(0.03, Math.abs(p[LM.LEFT_SHOULDER].x - p[LM.RIGHT_SHOULDER].x));
       let pl = this.players.get(pose.id);
       if (!pl) {
-        pl = { baseHip: hip, baseSh: sh, baseX: cx, baseSw: sw, state: 'stand', stateFor: 0, lane: 0, hop: 0, squash: 1, wobble: 0 };
+        // Start from how they stood in the setup box, if they did it.
+        const c = this.app.tracker.lock.calibFor(pose);
+        pl = c ? { baseHip: c.hipY, baseSh: c.shoulderY, baseX: c.cx, baseSw: c.shoulderWidth }
+          : { baseHip: hip, baseSh: sh, baseX: cx, baseSw: sw };
+        Object.assign(pl, { state: 'stand', stateFor: 0, lane: 0, hop: 0, squash: 1, wobble: 0 });
         this.players.set(pose.id, pl);
       }
       seen.add(pose.id);

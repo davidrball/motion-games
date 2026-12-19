@@ -25,6 +25,7 @@ import { FreezeGame } from './scenes/freeze.js';
 import { Credits } from './scenes/credits.js';
 import { StickerBook } from './scenes/stickerbook.js';
 import { Stickers } from './stickers.js';
+import { SetupScene } from './scenes/setup.js';
 import { PhotoBooth } from './photo.js';
 import { HoldButton, label } from './ui.js';
 
@@ -55,6 +56,7 @@ app.setPlayers = async (n) => {
   app.settings.players = n;
   localStorage.setItem('players', String(n));
   if (app.tracker) await app.tracker.setPlayers(n);
+  app.setupSkipped = false;   // new players: do the setup box again
 };
 
 const SCENES = {
@@ -72,16 +74,36 @@ const SCENES = {
   check: () => new BodyCheck(app),
   credits: () => new Credits(app),
   stickers: () => new StickerBook(app),
+  setup: () => new SetupScene(app),
 };
 const sceneCache = {};
 
 // Hold-to-quit button in the top-left corner of every game: back to the menu.
 // It needs a longer hold than other buttons so it doesn't fire by accident.
 const quitBtn = new HoldButton({ emoji: '🏠', text: 'Quit', x: 0.05, y: 0.1, r: 4.5, holdMs: 1800, color: '#ff5fa2', onSelect: () => setScene('menu') });
-app.setScene = (name) => setScene(name);
+app.setScene = (name, opts) => setScene(name, opts);
 
-function setScene(name) {
+// Games get the "step into the box" setup first, unless the players already
+// did it and are still in view (so it doesn't come back every game).
+const NO_SETUP = new Set(['menu', 'check', 'setup', 'credits', 'stickers']);
+const SETUP_MEMORY_MS = 20000;
+function needsSetup() {
+  const lock = app.tracker?.lock;
+  if (!lock?.enabled || app.setupSkipped) return false;
+  const now = performance.now();
+  for (let i = 0; i < app.settings.players; i++) {
+    const a = lock.anchors[i];
+    if (!a?.calib || now - a.seenAt > SETUP_MEMORY_MS) return true;
+  }
+  return false;
+}
+
+function setScene(name, { skipSetup = false } = {}) {
   if (!SCENES[name]) name = 'menu';
+  if (!skipSetup && !NO_SETUP.has(name) && needsSetup()) {
+    (sceneCache.setup ||= SCENES.setup()).next = name;
+    name = 'setup';
+  }
   app.scene?.exit?.();
   app.scene = sceneCache[name] ||= SCENES[name]();
   app.sceneName = name;
@@ -103,7 +125,9 @@ async function start() {
   try {
     $('start-msg').textContent = 'Waking up the camera…';
     if (!app.tracker) app.tracker = await PoseTracker.create({ model: app.settings.model });
-    if (app.settings.players === 2) await app.tracker.setPlayers(2);
+    app.tracker.lock.enabled = localStorage.getItem('lock') !== '0';
+    await app.tracker.setPlayers(app.settings.players);
+    app.hands.calibFor = (pose) => app.tracker.lock.calibFor(pose);
     const savedCam = localStorage.getItem('cameraId');
     try { await app.tracker.startCamera(savedCam || undefined); }
     catch (e) { if (savedCam) await app.tracker.startCamera(); else throw e; }   // saved camera unplugged
@@ -191,7 +215,16 @@ addEventListener('keydown', (e) => {
   if (k === 'v') { app.musicNote = { text: `🎵 Music: ${music.cycleLevel()}`, until: performance.now() + 1500 }; return; }
   if (k === 'p') return app.setPlayers(app.settings.players === 1 ? 2 : 1);
   if (k === '0') return setScene('check');
-  if (k === 'c') return setScene('credits');
+  if (k === 'i') return setScene('credits');
+  if (k === 'c') {   // redo the setup box, then carry on where we were
+    if (app.tracker.lock.enabled) { app.setupSkipped = false; (sceneCache.setup ||= SCENES.setup()).next = NO_SETUP.has(app.sceneName) ? 'menu' : app.sceneName; setScene('setup', { skipSetup: true }); }
+    return;
+  }
+  if (k === 'l') {
+    const on = !app.tracker.lock.enabled;
+    localStorage.setItem('lock', on ? '1' : '0');
+    return app.tracker.setLock(on);
+  }
   if (k === 's' && app.sceneName === 'check') { app.settings.skeleton = !app.settings.skeleton; return; }
   app.scene?.onKey?.(k);
 });
@@ -233,5 +266,6 @@ function frame(now) {
       `tracking ${tracker.fps.toFixed(0)} fps · model ${tracker.model} (${tracker.delegate}) · camera ${v.videoWidth}×${v.videoHeight}` +
       ` · ${tracker.poses.length} of ${app.settings.players} player(s) found · reach zone ${app.hands.reach ? 'on' : 'off'}`;
   }
+  if (app.settings.debug) $('debug-text').textContent += ` · lock-on ${tracker.lock.enabled ? `on (${tracker.candidates.length} people seen)` : 'off'}`;
 }
 requestAnimationFrame(frame);
