@@ -1,25 +1,57 @@
 // Picture menu: hold a hand over a big button to pick a game.
+//
+// Two levels so the screen stays calm: first three big category buttons
+// (Learning, Fun, Sports), then the games in that category. Buttons sit up
+// high and out at the sides, so a kid standing still with their arms down
+// isn't touching anything. Each game screen sits where no hand can already be:
+// the games never overlap the category button you just held, so the same hand
+// can't launch a game by staying put.
 import { coach } from '../coach.js';
 import { HoldButton, label, tint, drawEmoji } from '../ui.js';
 import { music } from '../music.js';
+import { say } from '../speech.js';
+
+export const CATEGORIES = [
+  { id: 'learn', emoji: '📚', text: 'Learning', color: '#ffd23f', x: 0.15, y: 0.45, games: [
+    ['🔤', 'Spell It', '#ffd23f', 'spell'],
+    ['🔢', 'Numbers', '#8ac926', 'numbers'],
+    ['🐝', 'Sounds', '#ff9f1c', 'sounds'],
+  ] },
+  { id: 'fun', emoji: '🎉', text: 'Fun', color: '#ff5fa2', x: 0.5, y: 0.27, games: [
+    ['🍉', 'Fruit', '#ff5fa2', 'fruit'],
+    ['🫧', 'Bubbles', '#9b5de5', 'bubbles'],
+    ['🦊', 'Fox Run', '#ff8c2a', 'run'],
+    ['💃', 'Freeze', '#9b5de5', 'freeze'],
+  ] },
+  { id: 'sports', emoji: '🏆', text: 'Sports', color: '#4cc9f0', x: 0.85, y: 0.45, games: [
+    ['⚽', 'Goalie', '#4cc9f0', 'goalie'],
+    ['🎳', 'Bowling', '#4cc9f0', 'bowling'],
+    ['🎈', 'Balloon', '#ff5fa2', 'balloon'],
+  ] },
+];
+
+// Where the games go on a category screen. Low corners and high middle, all
+// clear of the body's resting spot (bottom middle) and of the category buttons.
+const SLOTS = {
+  3: [[0.12, 0.75], [0.5, 0.26], [0.88, 0.75]],
+  4: [[0.1, 0.75], [0.3, 0.25], [0.7, 0.25], [0.9, 0.75]],
+};
 
 export class Menu {
   constructor(app) {
     this.app = app;
-    const game = (emoji, text, x, y, color, scene) => new HoldButton({ emoji, text, x, y, r: 8.5, color, onSelect: () => app.setScene(scene) });
-    this.buttons = [
-      // Moving games first, learning games at the end of the bottom row.
-      game('🍉', 'Fruit', 0.14, 0.37, '#ff5fa2', 'fruit'),
-      game('⚽', 'Goalie', 0.32, 0.37, '#4cc9f0', 'goalie'),
-      game('🫧', 'Bubbles', 0.5, 0.37, '#9b5de5', 'bubbles'),
-      game('🦊', 'Fox Run', 0.68, 0.37, '#ff8c2a', 'run'),
-      game('🎳', 'Bowling', 0.86, 0.37, '#4cc9f0', 'bowling'),
-      game('🎈', 'Balloon', 0.14, 0.75, '#ff5fa2', 'balloon'),
-      game('💃', 'Freeze', 0.32, 0.75, '#9b5de5', 'freeze'),
-      game('🔤', 'Spell It', 0.5, 0.75, '#ffd23f', 'spell'),
-      game('🔢', 'Numbers', 0.68, 0.75, '#8ac926', 'numbers'),
-      game('🐝', 'Sounds', 0.86, 0.75, '#ff9f1c', 'sounds'),
-    ];
+    this.category = null;   // null = the three category buttons
+    this.categoryButtons = CATEGORIES.map((c) => new HoldButton({ emoji: c.emoji, text: c.text, x: c.x, y: c.y, r: 12, color: c.color,
+      onSelect: () => this.open(c.id) }));
+    this.gameButtons = {};
+    for (const c of CATEGORIES) {
+      const slots = SLOTS[c.games.length];
+      this.gameButtons[c.id] = c.games.map(([emoji, text, color, scene], i) => new HoldButton({ emoji, text, x: slots[i][0], y: slots[i][1], r: 9.5, color,
+        onSelect: () => app.setScene(scene) }));
+    }
+    // Back to the categories: same corner and longer hold as the in-game Quit button.
+    this.back = new HoldButton({ emoji: '⬅️', text: 'Back', x: 0.05, y: 0.1, r: 4.5, holdMs: 1500, color: '#ff5fa2', onSelect: () => this.open(null) });
+
     this.players = new HoldButton({ emoji: '👤', text: '1 player', x: 0.92, y: 0.12, r: 4.5, color: '#ffd23f', repeat: true,
       onSelect: () => app.setPlayers(app.settings.players === 1 ? 2 : 1) });
     // Music volume: each hold steps off -> quiet -> normal -> loud.
@@ -27,14 +59,30 @@ export class Menu {
       onSelect: () => music.cycleLevel() });
     // Small credits button in the corner (the free songs ask for a credit).
     this.creditsBtn = new HoldButton({ emoji: '📜', text: 'Credits', x: 0.94, y: 0.84, r: 3.2, color: '#9b5de5', onSelect: () => app.setScene('credits') });
-    this.buttons.push(this.players, this.musicBtn, this.creditsBtn);
     this.book = new HoldButton({ emoji: '📒', text: 'Stickers', x: 0.08, y: 0.12, r: 4.5, color: '#8ac926', onSelect: () => app.setScene('stickers') });
-    this.buttons.push(this.book);
+    this.extras = [this.players, this.musicBtn, this.creditsBtn, this.book];
+  }
+
+  /** Show a category's games, or the category buttons again with null. */
+  open(id, { quiet = false } = {}) {
+    this.category = CATEGORIES.find((c) => c.id === id) || null;
+    this.buttons.forEach((b) => b.reset());
+    if (this.category && !quiet) say(`${this.category.text} games!`);
+  }
+
+  /** The buttons on screen right now. */
+  get buttons() {
+    return this.category ? [...this.gameButtons[this.category.id], this.back] : [...this.categoryButtons, ...this.extras];
   }
 
   enter() {
+    // Coming back from a game keeps its category open, so "one more go" is one hold away.
     this.app.stage.videoAlpha = 0.6;
     this.buttons.forEach((b) => b.reset());
+  }
+
+  onKey(k) {
+    if (k === 'backspace') this.open(null);
   }
 
   update(dt, now, pose) {
@@ -44,21 +92,37 @@ export class Menu {
     this.players.text = two ? '2 players' : '1 player';
     this.musicBtn.emoji = music.level === 0 ? '🔇' : '🎵';
     this.musicBtn.text = `Music ${music.levelName}`;
+    // `buttons` is a fresh list, so a button that switches screens mid-loop is safe.
     for (const b of this.buttons) b.update(dt, this.app.hands, this.app.stage);
   }
 
   draw(ctx, now) {
     const { stage } = this.app;
+    const cat = this.category;
     tint(ctx, stage, 'rgba(90, 40, 170, 0.45)', 'rgba(20, 90, 140, 0.35)');
-    label(ctx, stage, 'Pick a game!', stage.w / 2, stage.h * 0.1, 9, '#ffd23f');
-    for (const b of this.buttons) b.draw(ctx, stage, now);
-    if (this.app.stickers.unseen) {
-      // A sparkly badge on the sticker book when there's a new sticker to look at.
-      const c = this.book.center(stage);
-      drawEmoji(ctx, '✨', c.x + c.r * 0.8, c.y - c.r * 0.8, stage.unit * (2.5 + Math.sin(now / 200) * 0.5));
+    const buttons = this.buttons;
+    if (cat) {
+      label(ctx, stage, `${cat.text} games`, stage.w / 2, stage.h * 0.08, 7.5, cat.color);
+    } else {
+      label(ctx, stage, 'Pick a game!', stage.w / 2, stage.h * 0.08, 8, '#ffd23f');
     }
-    if (!this.buttons.some((b) => b.hover)) {
-      drawEmoji(ctx, '👋', stage.w / 2, stage.h * 0.56, stage.unit * 5, Math.sin(now / 200) * 0.3);
+    for (const b of buttons) b.draw(ctx, stage, now);
+    if (!cat) {
+      // A little peek at each category's games under its name.
+      for (let i = 0; i < CATEGORIES.length; i++) {
+        const c = this.categoryButtons[i].center(stage);
+        const games = CATEGORIES[i].games;
+        const step = stage.unit * 6.5;
+        games.forEach(([emoji], j) => drawEmoji(ctx, emoji, c.x + (j - (games.length - 1) / 2) * step, c.y + c.r + stage.unit * 11, stage.unit * 2.4));
+      }
+      if (this.app.stickers.unseen) {
+        // A sparkly badge on the sticker book when there's a new sticker to look at.
+        const c = this.book.center(stage);
+        drawEmoji(ctx, '✨', c.x + c.r * 0.8, c.y - c.r * 0.8, stage.unit * (2.5 + Math.sin(now / 200) * 0.5));
+      }
+    }
+    if (!buttons.some((b) => b.hover)) {
+      drawEmoji(ctx, '👋', stage.w / 2, stage.h * (cat ? 0.56 : 0.68), stage.unit * 5, Math.sin(now / 200) * 0.3);
     }
     this.app.hands.draw(ctx, now);
   }
