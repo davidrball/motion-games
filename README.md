@@ -14,7 +14,7 @@ nothing is uploaded) turns their body into the controller.
 4. Double-click **`play.bat`**. It starts a small local server and opens the game
    in your default browser (Chrome or Edge work best).
 5. Press **Start**, allow the camera, and stand 6 to 12 feet back.
-6. Pick a game from the picture menu by holding a hand over it. In every game, hold a hand on the 🏠 Quit button in the top-left corner for about two seconds to go back to the menu.
+6. Pick a game by holding a hand over it. The menu starts with three big buttons, **Learning**, **Fun** and **Sports**; hold one to see its games, and hold ⬅️ Back (top left) to go back. Everything sits up high or out at the sides, so standing still with your arms down doesn't press anything. After a game, Quit brings you back to the same group. Grown-ups: **Esc** or **Backspace** on the menu goes back to the three groups. In every game, hold a hand on the 🏠 Quit button in the top-left corner for about two seconds to go back to the menu.
 
 ## Games
 

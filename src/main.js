@@ -199,7 +199,7 @@ addEventListener('keydown', (e) => {
     return location.reload();
   }
   if (!started) return;
-  if (k === 'h' || k === 'escape') return setScene('menu');
+  if (k === 'h' || k === 'escape') return app.sceneName === 'menu' ? app.scene.open(null, { quiet: true }) : setScene('menu');
   if (k === '1') return setScene('fruit');
   if (k === '2') return setScene('goalie');
   if (k === '3') return setScene('bubbles');
