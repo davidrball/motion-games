@@ -32,7 +32,6 @@ export class NumberGame {
     this.thief.clear();
     this.tiles = []; this.particles = []; this.problem = null;
     this.startBtn.reset(); this.startBtn.y = 0.6; this.startBtn.text = 'Touch to start!';
-    say("Let's count and add!");
   }
 
   exit() { window.speechSynthesis?.cancel(); }

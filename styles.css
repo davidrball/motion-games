@@ -30,7 +30,10 @@ canvas#stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: 
   background: rgba(20, 10, 60, 0.75); text-shadow: 0 0.4vmin 0 #000; transition: opacity 0.3s;
 }
 /* On the menu the fox and raccoon stand along the bottom, so messages go above them. */
-.at-menu .prompt { bottom: 28vh; font-size: 5vmin; }
+[data-scene="menu"] .prompt { bottom: 28vh; font-size: 5vmin; }
+.wiping .prompt { opacity: 0; transition: none; }
+/* In the sticker book they go under the page, so no sticker is hidden. */
+[data-scene="stickers"] .prompt { bottom: 1vh; font-size: 3.6vmin; padding: 1.2vmin 4vmin; }
 
 .debug {
   position: fixed; top: 1vmin; left: 1vmin; padding: 1.2vmin 1.6vmin; border-radius: 1vmin;

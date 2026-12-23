@@ -60,7 +60,6 @@ export class SoundGame {
     this.thief.clear();
     this.tiles = []; this.particles = []; this.letter = null;
     this.startBtn.reset(); this.startBtn.y = 0.62; this.startBtn.text = 'Touch to start!';
-    say("Let's find first sounds!");
   }
 
   exit() { window.speechSynthesis?.cancel(); }

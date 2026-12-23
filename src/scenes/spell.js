@@ -46,7 +46,6 @@ export class SpellGame {
     this.thief.clear();
     this.tiles = []; this.slots = []; this.particles = []; this.popups = []; this.word = null;
     this.startBtn.reset(); this.startBtn.y = 0.55; this.startBtn.text = 'Touch to start spelling!';
-    say('Let\'s spell! Touch the letters button to start.');
   }
 
   exit() { window.speechSynthesis?.cancel(); }

@@ -43,8 +43,9 @@ function arm(ctx, side, [hx, hy], fur, paw) {
   oval(ctx, hx, hy, 14, 14, paw, 5);
 }
 
-/** Where the paws are for each pose. */
+/** Where the paws are for each pose. A pose can also be the two positions themselves: [[x, y], [x, y]]. */
 function arms(pose, now) {
+  if (Array.isArray(pose)) return pose;
   const wag = Math.sin(now / 130);
   switch (pose) {
     case 'wave': return [[-90, -60], [150 + wag * 10, -208 + Math.abs(wag) * 6]];

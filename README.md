@@ -49,6 +49,10 @@ Two characters run through the whole game. The **fox** (Dad) is the helper: he g
 
 They're drawn in code (`src/cast.js`), with poses and moods, so a new prank needs no new art. The game's name, font and outline color live in `src/theme.js`; the name is also in `index.html`.
 
+## How to play, from the fox
+
+While a game waits to start, the fox stands on the left acting out the move, with a few words in a speech bubble and one spoken sentence. Nothing has to be waited for: the start button works straight away. The lines and demos are in `src/howto.js`.
+
 ## Step into the box
 
 The first time you pick a game, a dashed box appears on the camera picture. Stand in it, head to feet, and hold still for a moment; the bar along the bottom fills up and it says "Got you!". The game talks the player through it ("Step back so I can see your feet!", "Step this way"). This does three things:
@@ -144,6 +148,8 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/coach.js`: "step back" / "move to the middle" prompts
 - `src/theme.js`: the game's name, font and outline color
 - `src/cast.js`: the fox and the raccoon
+- `src/howto.js`: the fox's how-to-play for each game
+- `src/wipe.js`: the change from one screen to the next
 - `src/pranks.js`: shared parts of the raccoon's pranks
 - `src/icons.js`: our own menu icons, used in place of the matching emoji
 - `src/scenes/title.js`: the title screen behind the Start button
