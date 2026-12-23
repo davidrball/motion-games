@@ -88,7 +88,32 @@ export const sfx = {
   /** Soft "boing" for a balloon bop; pitch climbs with the streak. */
   boing(n = 0) { const f = PENTATONIC[n % PENTATONIC.length] / 2; tone(f, { slideTo: f * 1.6, dur: 0.16, vol: 0.3, type: 'sine' }); },
   freeze() { tone(1400, { slideTo: 2600, dur: 0.25, vol: 0.12, type: 'triangle' }); noise({ dur: 0.3, vol: 0.12, from: 6000, to: 9000, q: 2 }); },
+
+  // Silly Dogs
+  fire() { noise({ at: 0.2, dur: 1.7, vol: 0.5, from: 300, to: 900, q: 0.6 }); noise({ at: 0.2, dur: 1.4, vol: 0.25, from: 1800, to: 700, q: 0.7 }); },
+  /** No two are quite alike. */
+  fart() { raspberry({ from: rand(95, 150), to: rand(55, 85), flutter: rand(20, 34), dur: rand(0.5, 1), vol: 0.5 }); },
+  burp() { raspberry({ from: 110, to: 170, flutter: 38, dur: 0.55, vol: 0.4 }); [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, { type: 'triangle', at: 0.5 + i * 0.1, dur: 0.3, vol: 0.12 })); },
+  laser() { for (let i = 0; i < 6; i++) tone(1900, { type: 'sawtooth', at: i * 0.28, slideTo: 260, dur: 0.24, vol: 0.09 }); },
+  woof() { for (const at of [0, 0.28]) { tone(420, { type: 'sawtooth', at, slideTo: 130, dur: 0.17, vol: 0.3 }); noise({ at, dur: 0.13, vol: 0.35, from: 1100, to: 400 }); } },
+  cool() { [196, 233, 262, 294, 392].forEach((f, i) => tone(f, { type: 'sawtooth', at: i * 0.13, dur: i === 4 ? 0.6 : 0.12, vol: 0.09 })); },
 };
+
+/** A low buzz that flutters open and shut: farts and burps. */
+function raspberry({ from, to, flutter, dur, vol }) {
+  if (!ac) return;
+  const t = ac.currentTime, end = t + dur;
+  const o = ac.createOscillator(), wob = ac.createOscillator(), depth = ac.createGain(), gate = ac.createGain();
+  const f = ac.createBiquadFilter(), g = ac.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, end);
+  wob.type = 'square'; wob.frequency.setValueAtTime(flutter, t); wob.frequency.linearRampToValueAtTime(flutter * 0.55, end);
+  gate.gain.value = 0.55; depth.gain.value = 0.45; wob.connect(depth).connect(gate.gain);
+  f.type = 'lowpass'; f.frequency.value = 850; f.Q.value = 4;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+  g.gain.setValueAtTime(vol, end - 0.12); g.gain.exponentialRampToValueAtTime(0.0001, end);
+  o.connect(f).connect(gate).connect(g).connect(master);
+  o.start(t); wob.start(t); o.stop(end + 0.05); wob.stop(end + 0.05);
+}
 
 const rand = (a, b) => a + Math.random() * (b - a);
 

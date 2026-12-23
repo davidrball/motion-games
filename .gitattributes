@@ -2,3 +2,5 @@
 *.wasm binary
 *.task binary
 *.ogg binary
+*.tflite binary
+*.bin binary

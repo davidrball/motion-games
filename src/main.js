@@ -27,6 +27,7 @@ import { StickerBook } from './scenes/stickerbook.js';
 import { Stickers } from './stickers.js';
 import { SetupScene } from './scenes/setup.js';
 import { PhotoBooth } from './photo.js';
+import { DogShow } from './dogshow.js';
 import { HoldButton, label } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -50,6 +51,7 @@ app.hands = new Hands(app.stage);
 if (params.has('debug')) window.app = app;   // handy in the browser console
 app.photos = new PhotoBooth(app.stage);
 app.stickers = new Stickers();
+app.dogs = new DogShow(app);
 app.hands.reach = localStorage.getItem('reach') !== '0';
 
 app.setPlayers = async (n) => {
@@ -135,6 +137,7 @@ async function start() {
     $('start').classList.add('gone');
     goFullscreen();
     keepAwake();
+    if (localStorage.getItem('dogs') === '1') app.dogs.set(true);
     setScene(location.hash.slice(1) || 'menu');
   } catch (err) {
     console.error(err);
@@ -213,6 +216,7 @@ addEventListener('keydown', (e) => {
   if (k === 'k') return setScene('stickers');
   if (k === 'b') { app.hands.reach = !app.hands.reach; localStorage.setItem('reach', app.hands.reach ? '1' : '0'); return; }
   if (k === 'v') { app.musicNote = { text: `🎵 Music: ${music.cycleLevel()}`, until: performance.now() + 1500 }; return; }
+  if (k === 'g') return app.dogs.set(!app.dogs.on);
   if (k === 'p') return app.setPlayers(app.settings.players === 1 ? 2 : 1);
   if (k === '0') return setScene('check');
   if (k === 'i') return setScene('credits');
@@ -253,8 +257,10 @@ function frame(now) {
   const inGame = app.sceneName !== 'menu';
   scene.update(dt, now, pose);
   if (inGame && app.scene === scene) quitBtn.update(dt, app.hands, stage);
+  app.dogs.update(dt, now, tracker.video);
   stage.drawVideo(tracker.video);
   scene.draw(stage.ctx, now, pose);
+  app.dogs.draw(stage.ctx, now);   // silly dogs, over any game that shows the camera
   if (inGame) quitBtn.draw(stage.ctx, stage, now);
   if (app.musicNote && now < app.musicNote.until) label(stage.ctx, stage, app.musicNote.text, stage.w / 2, stage.h * 0.08, 5, '#fff');
   app.stickers.draw(stage.ctx, stage, now);   // "New sticker!" pop-up, over any screen
@@ -266,6 +272,7 @@ function frame(now) {
       `tracking ${tracker.fps.toFixed(0)} fps · model ${tracker.model} (${tracker.delegate}) · camera ${v.videoWidth}×${v.videoHeight}` +
       ` · ${tracker.poses.length} of ${app.settings.players} player(s) found · reach zone ${app.hands.reach ? 'on' : 'off'}`;
   }
-  if (app.settings.debug) $('debug-text').textContent += ` · lock-on ${tracker.lock.enabled ? `on (${tracker.candidates.length} people seen)` : 'off'}`;
+  if (app.settings.debug) $('debug-text').textContent += ` · lock-on ${tracker.lock.enabled ? `on (${tracker.candidates.length} people seen)` : 'off'} · silly dogs ${app.dogs.status}` +
+    (app.dogs.on ? ` (${app.dogs.spotter.dogs.length} found, ${app.dogs.spotter.ms.toFixed(0)} ms per look)` : '');
 }
 requestAnimationFrame(frame);

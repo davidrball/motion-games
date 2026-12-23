@@ -34,6 +34,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         ".mjs": "text/javascript",
         ".wasm": "application/wasm",
         ".task": "application/octet-stream",
+        ".tflite": "application/octet-stream",
+        ".bin": "application/octet-stream",
         ".css": "text/css",
         ".html": "text/html",
         ".json": "application/json",

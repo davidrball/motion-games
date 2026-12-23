@@ -65,6 +65,12 @@ Stickers are saved in the browser on this computer (localStorage), so they stay 
 
 Adding stickers for a new game: call `registerStickers()` from the game's file and `this.app.stickers.roundOver('mygame', { score })` when a round ends. See the top of `src/stickers.js`.
 
+## Silly Dogs
+
+Hold a hand on the 🐶 button on the menu (or press **G**) to turn it on; the choice is remembered. After that, whenever a dog wanders into the picture it breathes fire, farts, burps a rainbow, shoots laser eyes, does a giant WOOF or puts on sunglasses, over the top of whichever game you're playing. Each dog gets its own tricks, a few seconds apart. It does nothing in Fox Run, which doesn't show the camera full-screen.
+
+The dog spotting runs on this computer in a background worker, on the processor rather than the graphics chip, to leave body tracking alone. Press **D** to see what it has found (green box: dog, yellow circle: face) and how long each look takes. Add `?dogtrick=fire` (or `fart`, `rainbow`, `laser`, `woof`, `shades`) to the address to see just one trick. A cat counts as a dog.
+
 ## Action photos
 
 During each round the game grabs a few snapshots at exciting moments (a slice, a save, a pop, a jump). At the end it shows one as a polaroid and saves it as a JPEG to the `photos` folder next to `play.bat`.
@@ -88,6 +94,7 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | K | Sticker book (← → turn pages) |
 | P | Switch between 1 and 2 players |
 | V | Music volume: off / quiet / normal / loud |
+| G | Silly dogs on/off |
 | I | Credits |
 | B | Reach zone on/off |
 | 0 | Body check (skeleton view) |
@@ -133,9 +140,12 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/scenes/balloon.js`: Balloon (balloon tennis)
 - `src/scenes/freeze.js`: Freeze Dance (uses the shared music player when there is one, else a small built-in beat)
 - `src/photo.js`: action photos and the end-of-round screen
+- `src/dogs.js`, `src/dog-worker.js`, `src/dogface.js`: find the dogs and their faces
+- `src/dogshow.js`: the silly dog tricks
 - `src/scenes/bodycheck.js`: skeleton view
 - `vendor/mediapipe/`: `@mediapipe/tasks-vision` 1.3.0 (Apache 2.0)
 - `models/`: MediaPipe pose landmarker models (`full` and `lite`)
+- `models/dog_*`: dog finder and dog face models (see `models/DOG_MODELS.md`)
 - `serve.py` / `play.bat`: tiny local server (the camera needs `localhost`); also saves photos to `photos/`
 
 ## Roadmap
