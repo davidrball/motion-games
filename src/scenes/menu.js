@@ -10,6 +10,8 @@ import { coach } from '../coach.js';
 import { HoldButton, label, tint, drawEmoji } from '../ui.js';
 import { music } from '../music.js';
 import { say } from '../speech.js';
+import { sfx } from '../audio.js';
+import { drawFox, drawRaccoon, drawGrass } from '../cast.js';
 
 export const CATEGORIES = [
   { id: 'learn', emoji: '📚', text: 'Learning', color: '#ffd23f', x: 0.15, y: 0.45, games: [
@@ -18,9 +20,9 @@ export const CATEGORIES = [
     ['🐝', 'Sounds', '#ff9f1c', 'sounds'],
   ] },
   { id: 'fun', emoji: '🎉', text: 'Fun', color: '#ff5fa2', x: 0.5, y: 0.27, games: [
-    ['🍉', 'Fruit', '#ff5fa2', 'fruit'],
+    ['🍉', 'Fruit', '#ffd23f', 'fruit'],
     ['🫧', 'Bubbles', '#9b5de5', 'bubbles'],
-    ['🦊', 'Fox Run', '#ff8c2a', 'run'],
+    ['🦊', 'Fox Run', '#4cc9f0', 'run'],
     ['💃', 'Freeze', '#9b5de5', 'freeze'],
   ] },
   { id: 'sports', emoji: '🏆', text: 'Sports', color: '#4cc9f0', x: 0.85, y: 0.45, games: [
@@ -36,6 +38,12 @@ const SLOTS = {
   3: [[0.12, 0.75], [0.5, 0.26], [0.88, 0.75]],
   4: [[0.1, 0.75], [0.3, 0.25], [0.7, 0.25], [0.9, 0.75]],
 };
+
+// The raccoon pops up at the bottom right now and then, holding a little game
+// picture swiped from under one of the category buttons. Touch the raccoon (or
+// just wait) and she puts it back. It's only for fun: the buttons always work.
+const RACCOON = { x: 0.7, tall: 27, hidden: 3500, up: 7000, caught: 1300 };
+const HEE_HEE = ['Hee hee!', 'You got me!', 'Tee hee!'];
 
 export class Menu {
   constructor(app) {
@@ -82,6 +90,46 @@ export class Menu {
     // Coming back from a game keeps its category open, so "one more go" is one hold away.
     this.app.stage.videoAlpha = 0.6;
     this.buttons.forEach((b) => b.reset());
+    this.setRaccoon('hidden', performance.now());
+  }
+
+  setRaccoon(state, now) {
+    this.raccoon = { ...this.raccoon, state, at: now };
+    if (state === 'up') {
+      const i = Math.floor(Math.random() * CATEGORIES.length);
+      this.raccoon.loot = { cat: i, game: Math.floor(Math.random() * CATEGORIES[i].games.length) };
+    }
+    if (state === 'caught') { this.raccoon.words = HEE_HEE[Math.floor(Math.random() * HEE_HEE.length)]; sfx.boing(4); }
+  }
+
+  updateRaccoon(dt, now) {
+    const { stage, hands } = this.app;
+    const r = this.raccoon;
+    if (now - r.at > RACCOON[r.state]) this.setRaccoon(r.state === 'hidden' ? 'up' : 'hidden', now);
+    if (r.state === 'up' && now - r.at > 600) {
+      const x = stage.w * RACCOON.x, y = stage.h * 0.97 - stage.unit * RACCOON.tall * 0.55;
+      if (hands.segments().some((s) => Math.hypot(s.b.x - x, s.b.y - y) < stage.unit * 13)) this.setRaccoon('caught', now);
+    }
+    // 1 = all the way up, 0 = out of sight below the screen.
+    this.raccoon.rise = (this.raccoon.rise || 0) + ((this.raccoon.state === 'hidden' ? 0 : 1) - (this.raccoon.rise || 0)) * Math.min(1, dt * 7);
+  }
+
+  drawCast(ctx, now) {
+    const { stage } = this.app;
+    const { w, h, unit } = stage;
+    const r = this.raccoon, caught = r.state === 'caught';
+    if (r.rise > 0.02) {
+      const x = w * RACCOON.x, y = h * 0.97 + (1 - r.rise) * unit * RACCOON.tall * 1.2;
+      drawRaccoon(ctx, x, y, unit * RACCOON.tall, { pose: caught ? 'giggle' : 'wave', mood: caught ? 'laugh' : 'sly', now });
+      if (r.state === 'up') {
+        const { cat, game } = r.loot;
+        drawEmoji(ctx, CATEGORIES[cat].games[game][0], x + unit * 13, y - unit * 20, unit * 3.4, Math.sin(now / 130) * 0.15);
+      }
+      if (caught) label(ctx, stage, r.words, x, y - unit * (RACCOON.tall + 4), 5, '#ffd23f');
+    }
+    const nobody = !this.app.pose;
+    drawGrass(ctx, stage, 6);
+    drawFox(ctx, w * 0.3, h * 0.975, unit * 29, { pose: caught ? 'cheer' : nobody ? 'wave' : 'point', mood: caught ? 'joy' : 'happy', now });
   }
 
   onKey(k) {
@@ -96,6 +144,7 @@ export class Menu {
     this.musicBtn.emoji = music.level === 0 ? '🔇' : '🎵';
     this.musicBtn.text = `Music ${music.levelName}`;
     this.dogsBtn.text = `Silly dogs ${this.app.dogs.status}`;
+    this.updateRaccoon(dt, now);
     // `buttons` is a fresh list, so a button that switches screens mid-loop is safe.
     for (const b of this.buttons) b.update(dt, this.app.hands, this.app.stage);
   }
@@ -105,6 +154,7 @@ export class Menu {
     const cat = this.category;
     tint(ctx, stage, 'rgba(90, 40, 170, 0.45)', 'rgba(20, 90, 140, 0.35)');
     const buttons = this.buttons;
+    this.drawCast(ctx, now);
     if (cat) {
       label(ctx, stage, `${cat.text} games`, stage.w / 2, stage.h * 0.08, 7.5, cat.color);
     } else {
@@ -117,16 +167,14 @@ export class Menu {
         const c = this.categoryButtons[i].center(stage);
         const games = CATEGORIES[i].games;
         const step = stage.unit * 6.5;
-        games.forEach(([emoji], j) => drawEmoji(ctx, emoji, c.x + (j - (games.length - 1) / 2) * step, c.y + c.r + stage.unit * 11, stage.unit * 2.4));
+        const { state, loot } = this.raccoon;
+        games.forEach(([emoji], j) => (state === 'up' && loot.cat === i && loot.game === j) || drawEmoji(ctx, emoji, c.x + (j - (games.length - 1) / 2) * step, c.y + c.r + stage.unit * 11, stage.unit * 2.4));
       }
       if (this.app.stickers.unseen) {
         // A sparkly badge on the sticker book when there's a new sticker to look at.
         const c = this.book.center(stage);
         drawEmoji(ctx, '✨', c.x + c.r * 0.8, c.y - c.r * 0.8, stage.unit * (2.5 + Math.sin(now / 200) * 0.5));
       }
-    }
-    if (!buttons.some((b) => b.hover)) {
-      drawEmoji(ctx, '👋', stage.w / 2, stage.h * (cat ? 0.56 : 0.68), stage.unit * 5, Math.sin(now / 200) * 0.3);
     }
     this.app.hands.draw(ctx, now);
   }

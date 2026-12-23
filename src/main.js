@@ -13,6 +13,7 @@ import { music, SCENE_SONGS } from './music.js';
 import { BodyCheck } from './scenes/bodycheck.js';
 import { FruitGame } from './scenes/fruit.js';
 import { GoalieGame } from './scenes/goalie.js';
+import { drawTitle } from './scenes/title.js';
 import { Menu } from './scenes/menu.js';
 import { BubbleGame } from './scenes/bubbles.js';
 import { RunGame } from './scenes/run.js';
@@ -109,6 +110,7 @@ function setScene(name, { skipSetup = false } = {}) {
   app.scene?.exit?.();
   app.scene = sceneCache[name] ||= SCENES[name]();
   app.sceneName = name;
+  document.body.classList.toggle('at-menu', name === 'menu');
   // Each screen has its own song; a scene can pick one with `music = 'name'` (or null for none).
   music.scene = name;
   music.play('music' in app.scene ? app.scene.music : (name in SCENE_SONGS ? SCENE_SONGS[name] : 'play'));
@@ -119,12 +121,14 @@ function setScene(name, { skipSetup = false } = {}) {
 
 // ---------------------------------------------------------------------------
 // Start-up: a button press is needed so the browser allows fullscreen + sound.
+const fontReady = document.fonts.load('600 40px Fredoka').catch(() => {});   // some icons are drawn with it
 async function start() {
   const btn = $('start-btn');
   if (btn.disabled) return;
   btn.disabled = true;
   unlockAudio();
   try {
+    await fontReady;
     $('start-msg').textContent = 'Waking up the camera…';
     if (!app.tracker) app.tracker = await PoseTracker.create({ model: app.settings.model });
     app.tracker.lock.enabled = localStorage.getItem('lock') !== '0';
@@ -248,6 +252,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastNow) / 1000);   // clamp so a hiccup doesn't teleport fruit
   lastNow = now;
   const { tracker, stage, scene } = app;
+  if (!$('start').classList.contains('gone')) return drawTitle(stage.ctx, stage, now);
   if (!tracker?.ready || !scene) return;
 
   const pose = tracker.update();

@@ -2,10 +2,14 @@
 //  - The ball starts small "far away" and grows as it comes toward the player.
 //  - A glowing ring shows where it's going, picked to make the player reach
 //    left, right, up or down around their own body.
+//  - Every third kick the raccoon barges in with a trick shot: it swerves, loops
+//    or zigzags on the way, but always ends up at the ring.
 //  - Saves score points; misses just shake the net (no way to lose).
 
 import { distToSegment } from '../hands.js';
 import { sfx } from '../audio.js';
+import { say } from '../speech.js';
+import { drawFox, drawRaccoon } from '../cast.js';
 import { coach } from '../coach.js';
 import { LM } from '../pose.js';
 import { drawSkeleton } from './bodycheck.js';
@@ -15,7 +19,19 @@ import { rand, pick, label, tint, drawEmoji, drawTimer, confetti, updateParticle
 const ROUND_SECONDS = Number(new URLSearchParams(location.search).get('round')) || 60;
 const BALL_RADIUS = 9;        // stage units when it arrives
 const HAND_RADIUS = 5;        // generous "glove" size
-const KICKERS = ['🐶', '🐱', '🦊', '🐸', '🐵', '🐰', '🐼', '🦁'];
+const KICKERS = ['🐶', '🐱', '🐸', '🐵', '🐰', '🐼', '🦁'];
+const TRICK_EVERY = 3;        // every third kick is the raccoon's
+// Trick shots move the ball off its straight path, by (dx, dy) in ball-paths of
+// roughly a goal's width. k is how far along it is (0..1); all fade out before
+// the end so the ring never lies.
+const TRICKS = [
+  { name: 'Banana kick!', path: (k) => ({ dx: Math.sin(Math.PI * k) * 0.24, dy: 0 }) },
+  { name: 'Zigzag kick!', path: (k) => ({ dx: Math.sin(Math.PI * 4 * k) * 0.13 * (1 - k), dy: 0 }) },
+  { name: 'Loop the loop!', path: (k) => {
+    const a = Math.min(1, Math.max(0, (k - 0.08) / 0.5)) * Math.PI * 2;
+    return { dx: Math.sin(a) * 0.1, dy: (Math.cos(a) - 1) * 0.08 };
+  } },
+];
 const CHEERS = ['Great save!', 'Wow!', 'Super save!', 'Blocked!', 'Amazing!', 'Nice one!'];
 
 export class GoalieGame {
@@ -39,6 +55,7 @@ export class GoalieGame {
     this.ball = null; this.particles = []; this.popups = [];
     this.score = 0; this.timeLeft = ROUND_SECONDS; this.nextKickAt = 0; this.lastTick = null;
     this.photo = null; this.photoSaved = false;
+    this.kicks = 0; this.trick = null; this.raccoonMood = 'sly'; this.foiled = 0; this.foxMood = 'smile'; this.foxUntil = 0;
     this.netShake = 0; this.kicker = pick(KICKERS); this.kickAnim = 0;
     this.startBtn.reset(); this.startBtn.y = 0.5; this.startBtn.text = 'Touch the ball to start!';
   }
@@ -96,14 +113,32 @@ export class GoalieGame {
     return clampToGoal({ x: t.x * w, y: t.y * h });
   }
 
+  /** Get the next kick ready. The raccoon announces hers, so there's a longer wait. */
+  nextKick(now) {
+    this.ball = null;
+    this.kicks++;
+    this.trick = this.kicks % TRICK_EVERY === 0 ? pick(TRICKS) : null;
+    if (!this.trick) { this.kicker = pick(KICKERS); this.nextKickAt = now + 900; return; }
+    this.raccoonMood = 'sly';
+    this.nextKickAt = now + 2000;
+    if (this.state === 'play' && this.timeLeft > 3) {
+      sfx.jumpCue();
+      this.popup(this.trick.name, this.stage.w / 2, this.stage.h * 0.5, '#ff9fc8', 9, 1.8);
+      say(this.trick.name);
+    }
+  }
+
+  fox(mood, now, ms = 1200) { this.foxMood = mood; this.foxUntil = now + ms; }
+
   kick(pose, now) {
     const progress = 1 - this.timeLeft / ROUND_SECONDS;
     const from = this.kickPoint;
     this.ball = {
-      from, to: this.pickTarget(pose), t0: now, dur: 2600 - progress * 900,   // gets a little quicker
+      from, to: this.pickTarget(pose), t0: now, dur: (2600 - progress * 900) * (this.trick ? 1.25 : 1), trick: this.trick,   // gets a little quicker
       arc: this.stage.h * rand(0.05, 0.15), spin: rand(-6, 6), state: 'flying',
     };
     this.kickAnim = 1;
+    this.fox('wow', now, this.ball.dur);
     sfx.kick();
   }
 
@@ -133,6 +168,10 @@ export class GoalieGame {
       const k = Math.pow(e, 1.5);                       // speeds up as it gets closer
       b.x = b.from.x + (b.to.x - b.from.x) * k;
       b.y = b.from.y + (b.to.y - b.from.y) * k - b.arc * Math.sin(Math.PI * k);
+      if (b.trick) {
+        const { dx, dy } = b.trick.path(k), side = b.to.x > w / 2 ? -1 : 1;   // swerve through the middle, not off the screen
+        b.x += dx * side * w; b.y += dy * h;
+      }
       b.r = unit * (1.5 + (BALL_RADIUS - 1.5) * Math.pow(k, 1.2));
       b.rot = b.spin * e;
       b.k = k;
@@ -149,7 +188,7 @@ export class GoalieGame {
       b.vy += h * 1.2 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.spin * dt;
       b.r *= b.state === 'saved' ? Math.pow(0.35, dt) : Math.pow(1.6, dt);
       b.alpha -= dt * (b.state === 'saved' ? 0.8 : 2.5);
-      if (b.alpha <= 0 || b.y > h * 1.5) { this.ball = null; this.nextKickAt = now + 900; }
+      if (b.alpha <= 0 || b.y > h * 1.5) this.nextKick(now);
     }
 
     this.particles = updateParticles(this.particles, dt, h * 0.6);
@@ -170,11 +209,15 @@ export class GoalieGame {
       this.app.photos.snap();
       this.score++;
       sfx.save();
+      this.fox('joy', performance.now());
+      if (b.trick) { this.foiled++; this.raccoonMood = 'wow'; say(pick(['You foiled the raccoon!', 'Raccoon trick, stopped!'])); }
       this.popup(pick(CHEERS), b.x, b.y - b.r * 1.5, '#ffd23f', 8);
     }
   }
 
   missed(b) {
+    if (b.trick) { this.raccoonMood = 'laugh'; this.popup('Hee hee!', this.kickPoint.x, this.stage.h * 0.12, '#ff9fc8', 5); }
+    this.fox('smile', performance.now());
     b.state = 'goal'; b.alpha = 1;
     b.vx = (b.x - this.stage.w / 2) * 0.6; b.vy = 0;
     this.netShake = 1;
@@ -194,7 +237,7 @@ export class GoalieGame {
     this.app.photos.save(this.photo, 'goalie').then((f) => { this.photoSaved = !!f; });
   }
 
-  popup(text, x, y, color, size) { this.popups.push({ text, x, y, color, size, life: 1.1 }); }
+  popup(text, x, y, color, size, life = 1.1) { this.popups.push({ text, x, y, color, size, life }); }
 
   // -------------------------------------------------------------------------
   draw(ctx, now, pose) {
@@ -206,7 +249,15 @@ export class GoalieGame {
     // The kicker, far away in the middle.
     const kp = this.kickPoint;
     const hop = Math.sin(this.kickAnim * Math.PI) * unit * 3;
-    if (this.state === 'play') drawEmoji(ctx, this.kicker, kp.x, kp.y - unit * 5 - hop, unit * 5, this.kickAnim * -0.4);
+    if (this.state === 'play') {
+      if (this.trick) {
+        const mood = this.raccoonMood;
+        drawRaccoon(ctx, kp.x, kp.y + unit * 2 - hop, unit * 20, { mood, pose: mood === 'laugh' ? 'giggle' : mood === 'wow' ? 'cheer' : 'sneak', now, lean: this.kickAnim * -0.3 });
+      } else drawEmoji(ctx, this.kicker, kp.x, kp.y - unit * 5 - hop, unit * 5, this.kickAnim * -0.4);
+      // The fox cheers from beside the goal.
+      const mood = now < this.foxUntil ? this.foxMood : 'smile';
+      drawFox(ctx, w * 0.052, h * 0.98 - (mood === 'joy' ? Math.abs(Math.sin(now / 110)) * unit * 3 : 0), unit * 21, { mood, pose: mood === 'joy' ? 'cheer' : 'stand', now });
+    }
 
     const b = this.ball;
     if (b?.state === 'flying') {
@@ -269,7 +320,8 @@ export class GoalieGame {
     }
     if (this.state === 'done') {
       drawResults(ctx, this.app, { line: `You saved ${this.score} ${this.score === 1 ? 'ball' : 'balls'}!`, newBest: this.newBest && this.score > 0,
-        sinceMs: performance.now() - this.doneAt, photo: this.photo, saved: this.photoSaved });
+        sinceMs: performance.now() - this.doneAt, photo: this.photo, saved: this.photoSaved,
+        raccoon: this.foiled ? { pose: 'cheer', mood: 'laugh' } : undefined });
     }
     if (this.state !== 'play' && this.best > 0) label(ctx, this.stage, `Best: ${this.best}`, w - unit * 4, unit * 6, 4.5, 'rgba(255,255,255,0.8)', 'right');
   }

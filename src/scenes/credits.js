@@ -22,6 +22,8 @@ export class Credits {
     label(ctx, stage, MUSIC_CREDIT.license, stage.w / 2, y, 2.8, '#fff'); y += stage.unit * 4;
     label(ctx, stage, MUSIC_CREDIT.url, stage.w / 2, y, 2.6, '#ffd23f'); y += stage.unit * 4.5;
     label(ctx, stage, 'Pose tracking: Google MediaPipe (Apache 2.0)', stage.w / 2, y, 2.6, '#fff');
+    y += stage.unit * 4;
+    label(ctx, stage, 'Font: Fredoka (SIL Open Font License)', stage.w / 2, y, 2.6, '#fff');
     this.app.hands.draw(ctx, now);
   }
 }

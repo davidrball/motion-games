@@ -11,6 +11,7 @@ import { coach } from '../coach.js';
 import { LM } from '../pose.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
+import { FOX_COLORS, drawFoxBack, drawRaccoon } from '../cast.js';
 import { rand, pick, label, drawEmoji, drawTimer, confetti, updateParticles, drawParticles, HoldButton, PARTY_COLORS } from '../ui.js';
 
 const ROUND_SECONDS = Number(new URLSearchParams(location.search).get('round')) || 60;
@@ -26,14 +27,14 @@ const KINDS = {
   mushroom: { need: 'dodge', cue: null, color: '#ff5fa2', cheers: ['Dodged it!', 'Zoom!', 'Nice move!'] },
   star: { need: 'grab', cue: null, color: '#ffd23f', cheers: ['Got it!', 'Shiny!', 'Yay!'] },
 };
-const FOX_COLORS = [{ fur: '#ff8c2a', dark: '#c85a0a' }, { fur: '#4c9bf0', dark: '#2a5fb0' }];
+const RACCOON_CHANCE = 0.12;   // how often the raccoon peeks out from behind a tree
 
 export class RunGame {
   constructor(app) {
     this.app = app;
     this.best = Number(localStorage.getItem('run.best') || 0);
     this.players = new Map();   // pose id -> body tracking + fox state
-    this.startBtn = new HoldButton({ emoji: '🦊', text: 'Touch the fox to start!', x: 0.5, y: 0.45, r: 10, color: '#ff8c2a', onSelect: () => this.startRound() });
+    this.startBtn = new HoldButton({ emoji: '🦊', text: 'Touch the fox to start!', x: 0.5, y: 0.45, r: 10, color: '#4cc9f0', onSelect: () => this.startRound() });
   }
 
   get stage() { return this.app.stage; }
@@ -63,7 +64,10 @@ export class RunGame {
     this.popups.push({ text: 'Lean to move the fox!', x: this.stage.w / 2, y: this.stage.h * 0.3, size: 7, life: 2.2, color: '#fff' });
   }
 
-  newTree(z) { return { z, side: Math.random() < 0.5 ? -1 : 1, off: rand(2.0, 3.2), e: pick(['🌳', '🌲', '🌲', '🌳', '🌷']) }; }
+  newTree(z) {
+    const e = pick(['🌳', '🌲', '🌲', '🌳', '🌷']);
+    return { z, side: Math.random() < 0.5 ? -1 : 1, off: rand(2.0, 3.2), e, raccoon: e !== '🌷' && Math.random() < RACCOON_CHANCE };
+  }
 
   // ---- perspective --------------------------------------------------------
   get horizon() { return this.stage.h * 0.36; }
@@ -262,7 +266,7 @@ export class RunGame {
     ].sort((a, b) => b.z - a.z);
     for (const it of items) if (it.z > Z_PLAYER) it.draw();
     let i = 0;
-    for (const pl of this.players.values()) this.drawFox(ctx, pl, now, FOX_COLORS[i++ % 2]);
+    for (const pl of this.players.values()) this.drawRunner(ctx, pl, now, FOX_COLORS[i++ % 2]);
     for (const it of items) if (it.z <= Z_PLAYER) it.draw();   // things that already passed are in front
 
     this.drawCamera(ctx);
@@ -332,6 +336,8 @@ export class RunGame {
     const g = this.project(t.side * t.off, t.z);
     const r = this.stage.h * 0.11 * g.s;
     if (r < 2) return;
+    // Peeking out on the path side of the trunk.
+    if (t.raccoon) drawRaccoon(ctx, g.x - t.side * r * 0.75, g.y, r * 1.5, { pose: 'wave', now: performance.now(), lean: -t.side * 0.18, flip: t.side > 0 });
     drawEmoji(ctx, t.e, g.x, g.y - r * 0.9, r);
   }
 
@@ -391,45 +397,17 @@ export class RunGame {
     }
   }
 
-  /** A cartoon fox seen from behind. */
-  drawFox(ctx, pl, now, colors) {
-    const { h } = this.stage;
+  /** The fox seen from behind, moving with the player's body. */
+  drawRunner(ctx, pl, now, colors) {
     const f = this.foxPos(pl);
-    const size = h * 0.2;
-    const run = this.state === 'play' && pl.hop < 0.3 ? Math.sin(now / 70) : 0;   // little running bounce
-    const wob = pl.wobble * Math.sin(now / 40) * 0.25;
-    ctx.save();
+    const size = this.stage.h * 0.27;
+    const run = this.state === 'play' && pl.hop < 0.3 ? Math.sin(now / 70) : 0;
     // Shadow stays on the ground while hopping.
     const ground = this.project(pl.lane, Z_PLAYER);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.beginPath(); ctx.ellipse(ground.x, ground.y, size * 0.35 * (1 - pl.hop * 0.3), size * 0.08, 0, 0, Math.PI * 2); ctx.fill();
-
-    ctx.translate(f.x, f.y - Math.abs(run) * size * 0.03);
-    ctx.rotate(wob + (pl.leanTarget ?? 0) * 0.12);
-    ctx.scale(1 + (1 - pl.squash) * 0.4, pl.squash);
-    // Tail
-    ctx.fillStyle = colors.fur;
-    ctx.save(); ctx.rotate(Math.sin(now / 150) * 0.3);
-    ctx.beginPath(); ctx.ellipse(size * 0.25, -size * 0.2, size * 0.12, size * 0.3, 0.6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.ellipse(size * 0.38, -size * 0.42, size * 0.06, size * 0.1, 0.6, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-    // Legs
-    ctx.fillStyle = colors.dark;
-    ctx.fillRect(-size * 0.15, -size * 0.12 + run * size * 0.03, size * 0.1, size * 0.12);
-    ctx.fillRect(size * 0.05, -size * 0.12 - run * size * 0.03, size * 0.1, size * 0.12);
-    // Body
-    ctx.fillStyle = colors.fur;
-    ctx.beginPath(); ctx.ellipse(0, -size * 0.35, size * 0.24, size * 0.28, 0, 0, Math.PI * 2); ctx.fill();
-    // Head (back of it) and ears
-    ctx.beginPath(); ctx.arc(0, -size * 0.75, size * 0.2, 0, Math.PI * 2); ctx.fill();
-    for (const sx of [-1, 1]) {
-      ctx.fillStyle = colors.fur;
-      ctx.beginPath(); ctx.moveTo(sx * size * 0.06, -size * 0.88); ctx.lineTo(sx * size * 0.2, -size * 1.08); ctx.lineTo(sx * size * 0.2, -size * 0.8); ctx.fill();
-      ctx.fillStyle = colors.dark;
-      ctx.beginPath(); ctx.moveTo(sx * size * 0.11, -size * 0.9); ctx.lineTo(sx * size * 0.19, -size * 1.02); ctx.lineTo(sx * size * 0.19, -size * 0.86); ctx.fill();
-    }
-    ctx.restore();
+    ctx.beginPath(); ctx.ellipse(ground.x, ground.y, size * 0.28 * (1 - pl.hop * 0.3), size * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+    drawFoxBack(ctx, f.x, f.y - Math.abs(run) * size * 0.03, size, { run, now, colors, squash: pl.squash,
+      lean: pl.wobble * Math.sin(now / 40) * 0.25 + (pl.leanTarget ?? 0) * 0.12 });
   }
 
   /** Small mirror picture of the camera in the top-right corner, with skeletons. */

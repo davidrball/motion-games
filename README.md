@@ -1,6 +1,6 @@
-# Motion Games
+# Wiggle Woods
 
-Webcam motion games for the living-room TV. The laptop's webcam watches the
+(The project is still called Motion Games on GitHub.) Webcam motion games for the living-room TV. The laptop's webcam watches the
 player, and Google's MediaPipe pose tracking (running locally in the browser,
 nothing is uploaded) turns their body into the controller.
 
@@ -18,8 +18,8 @@ nothing is uploaded) turns their body into the controller.
 
 ## Games
 
-- **Fruit Splat** (key `1`): big, slow fruit get tossed up; touch them with either hand to slice them. No bombs, no lives, no way to lose. Slice the watermelon to start and to play again. The best score is remembered.
-- **Goalie** (key `2`): friendly animals kick soccer balls at you. A glowing ring shows where each ball is going; put a hand there to make a save. Misses just shake the net.
+- **Fruit Splat** (key `1`): big, slow fruit get tossed up; touch them with either hand to slice them. No bombs, no lives, no way to lose. Twice a round the raccoon floats by in a stolen watermelon: tickle her with a hand and it bursts into more fruit. Slice the watermelon to start and to play again. The best score is remembered.
+- **Goalie** (key `2`): friendly animals kick soccer balls at you. A glowing ring shows where each ball is going; put a hand there to make a save. Misses just shake the net. Every third kick is the raccoon's trick shot (banana, zigzag or loop the loop); the ring always shows where it ends up.
 - **Bubbles** (key `3`): bubbles float up from the floor; pop them with any part of your body (hands, head, elbows, knees, feet). Some have little creatures inside that float away when you set them free.
 - **Fox Run** (key `4`): a little fox runs down a forest path into the screen and your body steers it. Jump over logs, duck under low leafy branches, and lean or step left and right to dodge mushrooms and grab stars. Every obstacle is announced early ("JUMP!", "DUCK!", "MOVE!") and misses are just a bonk. A small mirror picture of the camera sits in the corner. It starts from where you stood in the setup box, and keeps learning "the middle" and your normal height while you wait to start. Needs your whole body in view.
 - **Spell It** (key `5`): a picture (a cat, a bus, a frog...) with its word underneath in dashed outline letters. Letter tiles sit around the edges; rest a hand on one to pick it up, carry it to the matching outline and it snaps in. Wrong letters wiggle and go back. The game talks: it asks "Can you spell cat?", says each letter as you pick it up, and spells the word out loud at the end. Five words per round, 2 to 4 letters each. Grown-ups: **N** skips a word (also in Numbers and Sounds).
@@ -31,6 +31,12 @@ nothing is uploaded) turns their body into the controller.
 - **Body check** (key `0`): the camera with a skeleton overlay, for setting up the room.
 
 On Mac/Linux run `python3 serve.py` instead.
+
+## The fox and the raccoon
+
+Two characters run through the whole game. The **fox** (Dad) is the helper: he greets you on the menu, cheers beside the goal, stars in Fox Run and celebrates at the end of every round. The **raccoon** (Mom) is the rascal: she tugs a letter off the logo, swipes game pictures on the menu (touch her to make her put them back), and pulls a prank in Goalie and Fruit Splat. Her pranks never cost points.
+
+They're drawn in code (`src/cast.js`), with poses and moods, so a new prank needs no new art. The game's name, font and outline color live in `src/theme.js`; the name is also in `index.html`.
 
 ## Step into the box
 
@@ -125,6 +131,11 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/hands.js`: hand trails, the body-relative reach zone, and the swipe segments games use for hit tests
 - `src/audio.js`: synthesized sound effects (no audio files)
 - `src/coach.js`: "step back" / "move to the middle" prompts
+- `src/theme.js`: the game's name, font and outline color
+- `src/cast.js`: the fox and the raccoon
+- `src/icons.js`: our own menu icons, used in place of the matching emoji
+- `src/scenes/title.js`: the title screen behind the Start button
+- `assets/fonts/`: Fredoka (SIL Open Font License)
 - `src/ui.js`: shared drawing helpers and the hold-to-press button
 - `src/scenes/menu.js`: picture menu
 - `src/scenes/fruit.js`: Fruit Splat

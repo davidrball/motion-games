@@ -2,6 +2,7 @@
 // die-cut stickers; the rest are dark shadows of what's still to win.
 // Hold a hand on the big arrows to turn the page.
 
+import { FONT } from '../theme.js';
 import { coach } from '../coach.js';
 import { sfx } from '../audio.js';
 import { say } from '../speech.js';
@@ -103,7 +104,7 @@ export class StickerBook {
       }
       // A small hint under each one for grown-ups.
       ctx.save(); ctx.globalAlpha = have ? 0.55 : 0.8;
-      ctx.font = `${Math.round(unit * 2.6)}px "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif`;
+      ctx.font = `${Math.round(unit * 2.6)}px ${FONT}`;
       ctx.fillStyle = '#3b2a7a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(st.hint || '', x, y + r * 1.45);
       ctx.restore();

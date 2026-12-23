@@ -1,11 +1,16 @@
 // Fruit Splat: a fruit-slicing game tuned for a 4-year-old.
 //  - Big, slow fruit tossed up from the bottom of the screen.
 //  - Touching a fruit with either hand slices it (no speed needed).
+//  - Twice a round the raccoon floats by in a stolen watermelon. Tickle her with
+//    a hand and it bursts into more fruit; if nobody does, she just drifts off.
 //  - No bombs, no lives, no way to lose. One-minute rounds.
 //  - Slice the big watermelon to start, and again to play another round.
 
 import { distToSegment } from '../hands.js';
 import { sfx } from '../audio.js';
+import { say } from '../speech.js';
+import { drawRaccoon } from '../cast.js';
+import { INK } from '../theme.js';
 import { coach } from '../coach.js';
 import { drawSkeleton } from './bodycheck.js';
 import { sprite, rand, pick, label, drawTimer, confetti, HoldButton } from '../ui.js';
@@ -15,6 +20,10 @@ const ROUND_SECONDS = Number(new URLSearchParams(location.search).get('round')) 
 const FRUIT_RADIUS = 7.5;      // in stage units (1 unit = 1% of the short screen side)
 const HAND_RADIUS = 4;
 const GRAVITY = 0.6;           // fraction of screen height per second²: low = floaty
+
+const HEISTS = [0.25, 0.6];   // when the raccoon comes by, as fractions of the round
+const HEIST_SECONDS = 10;     // how long she takes to float across
+const TICKLE_SECONDS = 0.45;  // how long a hand has to be on her
 
 const FRUITS = [
   { e: '🍉', juice: '#ff3b5c' }, { e: '🍎', juice: '#ff4d4d' }, { e: '🍊', juice: '#ff9f1c' },
@@ -44,6 +53,7 @@ export class FruitGame {
     this.fruits = []; this.halves = []; this.particles = []; this.splats = []; this.popups = [];
     this.score = 0; this.timeLeft = ROUND_SECONDS; this.spawnT = 0.8; this.lastTick = null;
     this.photo = null; this.photoSaved = false;
+    this.thief = null; this.heists = 0; this.tickled = 0;
     if (state === 'ready') this.spawnButton('Slice the watermelon to start!');
   }
 
@@ -96,6 +106,7 @@ export class FruitGame {
         this.spawnT = 1.5 - progress * 0.6;
       }
     }
+    this.updateThief(dt, now);
     if (this.state === 'done' && now - this.doneAt > 2500 && !this.fruits.some((f) => f.button)) {
       this.spawnButton('Slice to play again!', 0.68);
     }
@@ -111,6 +122,7 @@ export class FruitGame {
     // Slice!
     const segs = this.app.hands.segments();
     for (const f of this.fruits) {
+      if (f.safeUntil > now) continue;
       for (const s of segs) {
         if (distToSegment(f.x, f.y, s.a, s.b) < f.r + unit * HAND_RADIUS) { this.slice(f, s); break; }
       }
@@ -141,6 +153,83 @@ export class FruitGame {
     const vx = (land - x) / flight;
     this.fruits.push({ ...pick(FRUITS), x, y, vx, vy, r, rot: rand(-0.5, 0.5), spin: rand(-1.5, 1.5) });
     sfx.launch();
+  }
+
+  // ---- the raccoon's watermelon heist ---------------------------------------
+  updateThief(dt, now) {
+    const { w, h, unit } = this.stage;
+    if (this.state === 'play' && !this.thief && this.heists < HEISTS.length && 1 - this.timeLeft / ROUND_SECONDS > HEISTS[this.heists]) {
+      this.heists++;
+      this.thief = { dir: Math.random() < 0.5 ? 1 : -1, t: 0, tickle: 0, state: 'float', x: -w, y: 0 };
+      sfx.jumpCue();
+      say('Hey! The raccoon took the watermelon! Tickle her!');
+      this.popup('Tickle the raccoon!', w / 2, h * 0.26, '#ff9fc8', 8, 2.4);
+    }
+    const r = this.thief;
+    if (!r) return;
+    r.t += dt;
+    if (r.state === 'float') {
+      const k = r.t / HEIST_SECONDS, edge = unit * 20;
+      const across = -edge + (w + edge * 2) * k;
+      r.x = r.dir > 0 ? across : w - across;
+      r.y = h * 0.5 + Math.sin(r.t * 1.7) * h * 0.05;
+      r.touching = this.app.hands.segments().some((s) => distToSegment(r.x, r.y - unit * 6, s.a, s.b) < unit * 16);
+      r.tickle = Math.max(0, r.tickle + (r.touching ? dt : -dt * 0.3));
+      if (r.touching && now - (r.giggleAt || 0) > 180) { r.giggleAt = now; sfx.boing(Math.floor(r.tickle * 12)); }
+      if (r.tickle > TICKLE_SECONDS) this.burstThief(r);
+      else if (k >= 1) this.thief = null;
+    } else {   // tumbling down after being tickled
+      r.vy += GRAVITY * h * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.rot += r.dir * 2.2 * dt;
+      if (r.y > h + unit * 40) this.thief = null;
+    }
+  }
+
+  burstThief(r) {
+    const { h, unit } = this.stage;
+    Object.assign(r, { state: 'fall', vx: -r.dir * unit * 8, vy: -h * 0.42, rot: 0 });
+    this.tickled++;
+    this.app.photos.snap();
+    sfx.slice(5); sfx.cheer();
+    say(pick(['Hee hee! You got me!', 'Ha ha! That tickles!']), { pitch: 1.5, rate: 1 });
+    this.popup('Hee hee!', r.x, r.y - unit * 24, '#ff9fc8', 9);
+    this.splats.push({ x: r.x, y: r.y, r: unit * 14, color: '#ff3b5c', life: 1.6, seed: Math.random() * 10 });
+    for (let i = 0; i < 40; i++) {
+      const a = rand(0, Math.PI * 2), sp = rand(15, 65) * unit;
+      this.particles.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - unit * 15, r: rand(0.6, 1.8) * unit, color: pick(['#ff3b5c', '#ff7a8f', '#2fa84f']), life: rand(0.5, 1.1) });
+    }
+    // The loot spills out: a shower of fruit to slice, tossed clear of the hand that did the tickling.
+    for (let i = 0; i < 5; i++) {
+      this.fruits.push({ ...pick(FRUITS), x: r.x + (i - 2) * unit * 7, y: r.y, vx: (i - 2) * unit * 15, vy: -h * rand(0.5, 0.68),
+        r: unit * FRUIT_RADIUS * 0.85, rot: rand(-0.5, 0.5), spin: rand(-2, 2), safeUntil: performance.now() + 450 });
+    }
+  }
+
+  drawThief(ctx, now) {
+    const r = this.thief;
+    if (!r) return;
+    const { unit } = this.stage;
+    const falling = r.state === 'fall';
+    ctx.save(); ctx.translate(r.x, r.y);
+    if (falling) {
+      ctx.rotate(r.rot);
+      drawRaccoon(ctx, 0, unit * 16, unit * 28, { pose: 'cheer', mood: 'laugh', splat: '#ff3b5c', now });
+      ctx.restore();
+      return;
+    }
+    ctx.rotate(Math.sin(r.t * 1.7 + 1) * 0.1 + (r.touching ? Math.sin(now / 35) * 0.06 : 0));
+    drawRaccoon(ctx, 0, unit * 9, unit * 28, { pose: r.touching ? 'giggle' : 'wave', mood: r.touching ? 'laugh' : 'sly', legs: false, tail: false, now });
+    // Half a watermelon for a boat.
+    const R = unit * 14;
+    ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = unit * 0.8;
+    const rind = new Path2D(); rind.ellipse(0, 0, R, R * 0.85, 0, 0, Math.PI); rind.closePath();
+    ctx.fillStyle = '#2fa84f'; ctx.fill(rind);
+    ctx.save(); ctx.clip(rind);
+    ctx.strokeStyle = '#1d7a38'; ctx.lineWidth = unit * 1.3;
+    for (const x of [-0.6, -0.2, 0.2, 0.6]) { ctx.beginPath(); ctx.moveTo(x * R * 1.25, 0); ctx.quadraticCurveTo(x * R * 1.1, R * 0.5, x * R * 0.4, R); ctx.stroke(); }
+    ctx.restore();
+    ctx.stroke(rind);
+    ctx.fillStyle = '#ff4a63'; ctx.beginPath(); ctx.roundRect(-R, -unit * 1.6, R * 2, unit * 3.2, unit * 1.6); ctx.fill(); ctx.stroke();
+    ctx.restore();
   }
 
   slice(f, seg) {
@@ -179,6 +268,7 @@ export class FruitGame {
 
   finish() {
     this.state = 'done'; this.stateT = 0; this.doneAt = performance.now();
+    if (this.thief?.state === 'float') this.thief = null;
     this.newBest = this.score > this.best;
     if (this.newBest) { this.best = this.score; localStorage.setItem('fruit.best', String(this.best)); }
     sfx.fanfare();
@@ -188,7 +278,7 @@ export class FruitGame {
     this.app.photos.save(this.photo, 'fruit').then((f) => { this.photoSaved = !!f; });
   }
 
-  popup(text, x, y, color, size) { this.popups.push({ text, x, y, color, size, life: 1.1 }); }
+  popup(text, x, y, color, size, life = 1.1) { this.popups.push({ text, x, y, color, size, life }); }
 
   // -------------------------------------------------------------------------
   draw(ctx, now, pose) {
@@ -213,6 +303,8 @@ export class FruitGame {
     }
     ctx.globalAlpha = 1;
 
+    this.drawThief(ctx, now);
+
     // Whole fruit.
     for (const f of this.fruits) {
       const img = sprite(f.e, f.r);
@@ -220,7 +312,7 @@ export class FruitGame {
       if (f.button) { ctx.shadowColor = '#fff'; ctx.shadowBlur = unit * 4 * (1 + Math.sin(now / 250) * 0.5); }
       ctx.drawImage(img, -img.width / 2, -img.height / 2);
       ctx.restore();
-      if (f.button) this.label(ctx, f.label, w / 2, f.y - f.r * 1.35, 6.5);
+      if (f.button) this.label(ctx, f.label, w / 2, f.y - f.r * 1.35, this.state === 'done' ? 4 : 6.5);
     }
 
     // Fruit halves: the same sprite, clipped to one side of the cut line.
@@ -263,7 +355,8 @@ export class FruitGame {
     }
     if (this.state === 'done') {
       drawResults(ctx, this.app, { line: `You sliced ${this.score} fruit!`, newBest: this.newBest && this.score > 0,
-        sinceMs: performance.now() - this.doneAt, photo: this.photo, saved: this.photoSaved });
+        sinceMs: performance.now() - this.doneAt, photo: this.photo, saved: this.photoSaved,
+        raccoon: this.tickled ? { pose: 'cheer', mood: 'laugh', splat: '#ff3b5c' } : undefined });
     }
     if (this.state !== 'play' && this.best > 0)
       this.label(ctx, `Best: ${this.best}`, w - unit * 4, unit * 6, 4.5, 'rgba(255,255,255,0.8)', 'right');
