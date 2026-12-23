@@ -10,6 +10,7 @@ import { distToSegment } from '../hands.js';
 import { sfx } from '../audio.js';
 import { say } from '../speech.js';
 import { drawRaccoon } from '../cast.js';
+import { raccoonSays, GIGGLES } from '../pranks.js';
 import { INK } from '../theme.js';
 import { coach } from '../coach.js';
 import { drawSkeleton } from './bodycheck.js';
@@ -190,7 +191,7 @@ export class FruitGame {
     this.tickled++;
     this.app.photos.snap();
     sfx.slice(5); sfx.cheer();
-    say(pick(['Hee hee! You got me!', 'Ha ha! That tickles!']), { pitch: 1.5, rate: 1 });
+    raccoonSays(pick(GIGGLES));
     this.popup('Hee hee!', r.x, r.y - unit * 24, '#ff9fc8', 9);
     this.splats.push({ x: r.x, y: r.y, r: unit * 14, color: '#ff3b5c', life: 1.6, seed: Math.random() * 10 });
     for (let i = 0; i < 40; i++) {

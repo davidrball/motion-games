@@ -1,7 +1,8 @@
 // Freeze Dance: music plays and everyone dances; when the music stops, FREEZE!
 // The game watches the body points and checks that each player holds still for
 // a few seconds. Frozen players earn a star; wiggly ones get a giggle and try
-// again next time. Six freezes per round.
+// again next time. Six freezes per round. The fox and raccoon dance along; in
+// every second freeze the raccoon can't stand still and tries to make you laugh.
 //
 // Music: if src/music.js exists (the shared music player), this uses its
 // 'dance' song and pauses/resumes it for the freezes. Until then it plays the
@@ -11,6 +12,8 @@ import { sfx, audioOut } from '../audio.js';
 import { coach } from '../coach.js';
 import { LM } from '../pose.js';
 import { say } from '../speech.js';
+import { drawFox, drawRaccoon } from '../cast.js';
+import { raccoonSays } from '../pranks.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
 import { PLAYER_COLORS } from '../hands.js';
@@ -66,6 +69,7 @@ export class FreezeGame {
     this.phase = 'dance';  // during play: 'dance' | 'freeze' | 'show'
     this.phaseT = 0; this.phaseLen = 0;
     this.freezeN = 0; this.score = 0; this.allFrozen = 0;
+    this.clowning = false; this.beatRaccoon = false; this.stoppedAt = 0;
     this.motion = new Map();   // player id -> { prev, time, level, sum, n, result }
     this.particles = []; this.notes = []; this.popups = [];
     this.photo = null; this.photoSaved = false;
@@ -112,7 +116,9 @@ export class FreezeGame {
     this.freezeN++;
     this.musicOff();
     sfx.freeze();
-    say('Freeze!', { rate: 1 });
+    this.stoppedAt = performance.now();
+    this.clowning = this.freezeN % 2 === 0; this.beatRaccoon = false;
+    say(this.clowning ? "Freeze! Don't laugh at the raccoon!" : 'Freeze!', { rate: 1 });
     for (const m of this.motion.values()) { m.sum = 0; m.n = 0; m.result = null; }
   }
 
@@ -129,14 +135,17 @@ export class FreezeGame {
     }
     this.score += frozen;
     const { w, h } = this.stage;
+    this.beatRaccoon = this.clowning && total > 0 && frozen === total;
     if (frozen && frozen === total) {
       this.allFrozen++;
       sfx.cheer(); confetti(this.particles, this.stage, 60);
-      say(pick(['Great freezing!', 'You froze like a statue!', 'Super freeze!']));
+      say(this.beatRaccoon ? "You didn't laugh! You beat the raccoon!" : pick(['Great freezing!', 'You froze like a statue!', 'Super freeze!']));
       this.app.photos.snap(now);
     } else if (frozen) {
       sfx.cheer(); say('Good freezing!');
       this.app.photos.snap(now);
+    } else if (this.clowning && total) {
+      sfx.bonk(); raccoonSays('Hee hee! I made you wiggle!');
     } else {
       sfx.bonk(); say(pick(['Wiggly! Try again!', 'Oops, you moved! Next time!', 'Wobbly! Get ready to freeze!']));
     }
@@ -247,6 +256,8 @@ export class FreezeGame {
       }
     }
 
+    if (this.state === 'play') this.drawDancers(ctx, now);
+
     for (const n of this.notes) {
       ctx.save(); ctx.globalAlpha = Math.min(1, n.life);
       drawEmoji(ctx, n.e, n.x, n.y, unit * 3, n.rot);
@@ -261,6 +272,30 @@ export class FreezeGame {
       ctx.restore();
     }
     this.drawHud(ctx, now);
+  }
+
+  /** The fox and the raccoon on either side of the dance floor. */
+  drawDancers(ctx, now) {
+    const { w, h, unit } = this.stage;
+    const tall = unit * 27, floor = h * 0.98;
+    const hop = (t) => Math.abs(Math.sin(t / 190)) * unit * 3, sway = (t) => Math.sin(t / 380) * 0.16;
+    const dancing = this.phase === 'dance';
+    // The fox shows how it's done: a perfect statue, stuck mid-dance.
+    const t = dancing ? now : this.stoppedAt;
+    drawFox(ctx, w * 0.1, floor - hop(t), tall, { pose: 'cheer', mood: 'joy', now: t, lean: sway(t) });
+    if (dancing || !this.clowning) {
+      drawRaccoon(ctx, w * 0.9, floor - hop(t + 95), tall, { pose: 'cheer', mood: 'laugh', now: t, lean: -sway(t) });
+      return;
+    }
+    // Clowning: she creeps in closer, wiggling and pulling faces.
+    const inK = Math.min(1, this.phaseT / 0.8), judged = this.phase === 'show';
+    const x = w * (judged ? 0.8 : 0.9 - 0.1 * inK), step = Math.floor(now / 550) % 4;
+    drawRaccoon(ctx, x, floor - (judged ? 0 : hop(now)), tall * 1.1, {
+      now, flip: step % 2 === 1, lean: judged ? 0 : Math.sin(now / 130) * 0.2,
+      pose: judged ? (this.beatRaccoon ? 'stand' : 'giggle') : ['cheer', 'giggle', 'wave', 'sneak'][step],
+      mood: judged ? (this.beatRaccoon ? 'wow' : 'laugh') : ['laugh', 'wow', 'sly', 'laugh'][step],
+    });
+    if (!judged) label(ctx, this.stage, ['Blblbl!', 'Boop!', 'Wiggle!', 'Honk!'][step], x, floor - tall * 1.25 - unit * 2, 5, '#ff9fc8');
   }
 
   /** Disco lights while dancing; an icy blue room while frozen. */

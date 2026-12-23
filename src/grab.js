@@ -42,6 +42,7 @@ export function updateTiles(tiles, hands, dt, now, { radius, onPickup, onCarry }
     }
     // Not held: drift home, and watch for a free hand resting on it.
     t.x += (t.home.x - t.x) * Math.min(1, dt * 6); t.y += (t.home.y - t.y) * Math.min(1, dt * 6);
+    if (t.stolen) continue;   // the raccoon has it (see pranks.js)
     const hand = segs.find((s) => !busy.has(key(s)) && Math.hypot(s.b.x - t.x, s.b.y - t.y) < radius * 1.4);
     t.hoverMs = hand ? t.hoverMs + dt * 1000 : 0;
     if (hand && t.hoverMs >= PICKUP_MS) {

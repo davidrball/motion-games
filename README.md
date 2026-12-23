@@ -34,7 +34,18 @@ On Mac/Linux run `python3 serve.py` instead.
 
 ## The fox and the raccoon
 
-Two characters run through the whole game. The **fox** (Dad) is the helper: he greets you on the menu, cheers beside the goal, stars in Fox Run and celebrates at the end of every round. The **raccoon** (Mom) is the rascal: she tugs a letter off the logo, swipes game pictures on the menu (touch her to make her put them back), and pulls a prank in Goalie and Fruit Splat. Her pranks never cost points.
+Two characters run through the whole game. The **fox** (Dad) is the helper: he greets you on the menu, cheers beside the goal, stars in Fox Run and celebrates at the end of every round. The **raccoon** (Mom) is the rascal: she tugs a letter off the logo, swipes game pictures on the menu (touch her to make her put them back), and pulls a prank in every game. Pranks are announced out loud, go away by themselves after a few seconds, and never cost points.
+
+| Game | Her prank | How to foil it |
+| --- | --- | --- |
+| Fruit Splat | Floats off in a stolen watermelon | Tickle her; it bursts into more fruit |
+| Goalie | Every third kick is a trick shot | Block it at the ring |
+| Bubbles | Rides up in a giant bubble | Touch it three times; it pops into lots of little ones |
+| Fox Run | Runs ahead with the stars, dropping them | Follow her for the stars, then catch her for three more |
+| Bowling | Dances in front of the pins (frames 2 and 4) | Bowl her over and all the pins go down |
+| Balloon | Dangles from the balloon's string | Bop the balloon three times |
+| Freeze Dance | Pulls faces in every second freeze | Don't laugh! |
+| Spell It, Numbers, Sounds | Hugs one of the tiles, picked at random (twice a round) | Tickle her and she gives it back |
 
 They're drawn in code (`src/cast.js`), with poses and moods, so a new prank needs no new art. The game's name, font and outline color live in `src/theme.js`; the name is also in `index.html`.
 
@@ -133,6 +144,7 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/coach.js`: "step back" / "move to the middle" prompts
 - `src/theme.js`: the game's name, font and outline color
 - `src/cast.js`: the fox and the raccoon
+- `src/pranks.js`: shared parts of the raccoon's pranks
 - `src/icons.js`: our own menu icons, used in place of the matching emoji
 - `src/scenes/title.js`: the title screen behind the Start button
 - `assets/fonts/`: Fredoka (SIL Open Font License)

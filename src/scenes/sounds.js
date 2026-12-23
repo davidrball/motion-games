@@ -7,6 +7,7 @@ import { FONT } from '../theme.js';
 import { sfx } from '../audio.js';
 import { coach } from '../coach.js';
 import { say } from '../speech.js';
+import { TileThief } from '../pranks.js';
 import { drawResults } from '../photo.js';
 import { makeTile, updateTiles, edgeSpots, drawOrder, tileScale } from '../grab.js';
 import { rand, pick, label, tint, drawEmoji, confetti, updateParticles, drawParticles, roundRect, HoldButton, PARTY_COLORS } from '../ui.js';
@@ -48,6 +49,7 @@ export class SoundGame {
     this.app = app;
     this.startBtn = new HoldButton({ emoji: '🐝', text: 'Touch to start!', x: 0.5, y: 0.62, r: 10, color: '#ff9f1c', onSelect: () => this.startRound() });
     this.recent = [];
+    this.thief = new TileThief(app, 'picture');
   }
 
   get stage() { return this.app.stage; }
@@ -55,6 +57,7 @@ export class SoundGame {
   enter() {
     this.stage.videoAlpha = 0.6;
     this.state = 'ready';
+    this.thief.clear();
     this.tiles = []; this.particles = []; this.letter = null;
     this.startBtn.reset(); this.startBtn.y = 0.62; this.startBtn.text = 'Touch to start!';
     say("Let's find first sounds!");
@@ -85,6 +88,7 @@ export class SoundGame {
     const cards = [answer, ...others.map((l) => pick(PICTURES[l]))].sort(() => Math.random() - 0.5);
     const spots = edgeSpots(this.stage, cards.length, rand);
     this.tiles = cards.map(([word, emoji], i) => makeTile({ word, emoji, home: spots[i], right: word === answer[0] }));
+    this.thief.plan(this.done === 1 || this.done === 4);
     this.ask();
   }
 
@@ -99,6 +103,7 @@ export class SoundGame {
     if (this.state !== 'play') this.startBtn.update(dt, this.app.hands, this.stage);
 
     if (this.state === 'play') {
+      this.thief.update(dt, now, this.tiles);
       if (this.solvedAt === null) {
         updateTiles(this.tiles, this.app.hands, dt, now, {
           radius: unit * CARD,
@@ -121,6 +126,7 @@ export class SoundGame {
   }
 
   solved(t, now) {
+    this.thief.leave();
     this.solvedAt = now; this.solvedWord = t.word;
     this.app.photos.snap(now);
     sfx.cheer();
@@ -135,6 +141,7 @@ export class SoundGame {
 
   finish() {
     this.state = 'done'; this.doneAt = performance.now();
+    this.thief.clear();
     this.tiles = []; this.letter = null;
     sfx.fanfare();
     confetti(this.particles, this.stage);
@@ -164,7 +171,9 @@ export class SoundGame {
       label(ctx, this.stage, `${this.letter}${this.letter.toLowerCase()}`, g.x, g.y + unit, 13 * pulse, '#ff5fa2');
       if (done) label(ctx, this.stage, this.solvedWord, g.x, g.y + g.r + unit * 5, 6, '#ffd23f');
 
+      this.thief.draw(ctx, now);
       for (const t of drawOrder(this.tiles)) this.drawCard(ctx, t, now);
+      this.thief.drawFront(ctx, now);
     }
 
     drawParticles(ctx, this.particles);
