@@ -1,23 +1,27 @@
+@font-face {
+  font-family: Fredoka; font-weight: 400 700; font-display: block;
+  src: url(assets/fonts/fredoka-600.woff2) format('woff2');
+}
 * { box-sizing: border-box; }
 html, body {
   margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff;
-  font-family: "Comic Sans MS", "Chalkboard SE", "Segoe UI Rounded", system-ui, sans-serif;
+  font-family: Fredoka, "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif;
   cursor: none;
 }
 body.show-cursor { cursor: default; }
 canvas#stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
 
 .overlay {
-  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 2vh; background: radial-gradient(circle at 50% 40%, #3b2a8a, #120b33); text-align: center; cursor: default;
+  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  gap: 2.5vh; padding-bottom: 9vh; text-align: center; cursor: default;
 }
-.overlay h1 { font-size: 9vmin; margin: 0; text-shadow: 0 0.6vmin 0 #ff5fa2; }
-.overlay p { font-size: 3vmin; margin: 0; max-width: 80vw; opacity: 0.9; }
+.overlay h1 { position: absolute; clip-path: inset(50%); }   /* the logo is drawn on the canvas */
+.overlay p { font-size: 3vmin; margin: 0; max-width: 50vw; text-shadow: 0 0.3vmin 0.8vmin #1c4a28, 0 0 0.4vmin #1c4a28; }
 .overlay button {
-  font: inherit; font-size: 5vmin; padding: 2vmin 7vmin; border: none; border-radius: 99vmin;
-  background: #ffd23f; color: #2b1d6b; cursor: pointer; box-shadow: 0 1vmin 0 #c99a00;
+  font: inherit; font-size: 6vmin; padding: 1.6vmin 8vmin; border: 0.7vmin solid #fff; border-radius: 99vmin;
+  background: #ffd23f; color: #2b1d4f; cursor: pointer; box-shadow: 0 1.2vmin 0 #2b1d4f;
 }
-.overlay button:active { transform: translateY(0.6vmin); box-shadow: 0 0.4vmin 0 #c99a00; }
+.overlay button:active { transform: translateY(0.6vmin); box-shadow: 0 0.6vmin 0 #2b1d4f; }
 .overlay button:disabled { opacity: 0.6; cursor: wait; }
 
 .prompt {
@@ -25,6 +29,8 @@ canvas#stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: 
   font-size: 6vmin; padding: 2vmin 5vmin; border-radius: 4vmin; white-space: nowrap;
   background: rgba(20, 10, 60, 0.75); text-shadow: 0 0.4vmin 0 #000; transition: opacity 0.3s;
 }
+/* On the menu the fox and raccoon stand along the bottom, so messages go above them. */
+.at-menu .prompt { bottom: 28vh; font-size: 5vmin; }
 
 .debug {
   position: fixed; top: 1vmin; left: 1vmin; padding: 1.2vmin 1.6vmin; border-radius: 1vmin;

@@ -1,13 +1,15 @@
 // Drawing helpers and widgets shared by every game.
 
 import { sfx } from './audio.js';
+import { EMOJI_FONT, FONT, INK } from './theme.js';
+import { ICONS } from './icons.js';
 
-export const EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 export const PARTY_COLORS = ['#ff5fa2', '#ffd23f', '#4cc9f0', '#8ac926', '#ff9f1c', '#9b5de5'];
 export const rand = (a, b) => a + Math.random() * (b - a);
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 // Emoji are drawn once to an offscreen canvas and reused (much faster than fillText each frame).
+// Ones we have our own drawing for (see icons.js) use that instead.
 const spriteCache = new Map();
 export function sprite(emoji, radius) {
   const size = Math.max(4, Math.ceil(radius * 2.4));
@@ -17,9 +19,15 @@ export function sprite(emoji, radius) {
     const c = document.createElement('canvas');
     c.width = c.height = size;
     const g = c.getContext('2d');
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `${Math.round(size / 1.2)}px ${EMOJI_FONT}`;
-    g.fillText(emoji, size / 2, size / 2 + size * 0.035);
+    if (ICONS[emoji]) {
+      g.lineJoin = g.lineCap = 'round';
+      g.translate(size / 2, size / 2); g.scale(size / 2.4, size / 2.4);
+      ICONS[emoji](g);
+    } else {
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `${Math.round(size / 1.2)}px ${EMOJI_FONT}`;
+      g.fillText(emoji, size / 2, size / 2 + size * 0.035);
+    }
     spriteCache.set(key, c);
   }
   return spriteCache.get(key);
@@ -38,7 +46,7 @@ export function drawEmoji(ctx, emoji, x, y, radius, rot = 0) {
 export function label(ctx, stage, text, x, y, size, color = '#fff', align = 'center') {
   const u = stage.unit;
   ctx.save();
-  ctx.font = `bold ${Math.round(size * u)}px "Comic Sans MS", "Chalkboard SE", system-ui, ${EMOJI_FONT}`;
+  ctx.font = `bold ${Math.round(size * u)}px ${FONT}`;
   ctx.textAlign = align; ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round'; ctx.lineWidth = size * u * 0.18; ctx.strokeStyle = 'rgba(30, 10, 70, 0.9)';
   ctx.strokeText(text, x, y);
@@ -130,13 +138,16 @@ export class HoldButton {
     const u = stage.unit;
     const bob = this.hover ? 1.08 : 1 + Math.sin(now / 600 + this.x * 10) * 0.03;
     ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,0.18)';
-    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = u * 0.8;
-    ctx.beginPath(); ctx.arc(x, y, r * bob, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // A solid coloured disc with a white rim, a dark edge underneath and a soft shine.
+    const disc = (cy, rr) => { ctx.beginPath(); ctx.arc(x, cy, rr, 0, Math.PI * 2); };
+    ctx.fillStyle = INK; disc(y + r * 0.09, r * bob + u * 0.7); ctx.fill();
+    ctx.fillStyle = '#fff'; disc(y, r * bob + u * 0.3); ctx.fill();
+    ctx.fillStyle = this.color; disc(y, r * bob - u * 0.5); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.28)'; disc(y - r * 0.08, r * bob * 0.8); ctx.fill();
     if (this.progress > 0) {
-      ctx.strokeStyle = this.color; ctx.lineWidth = u * 2.2; ctx.lineCap = 'round';
-      ctx.shadowColor = this.color; ctx.shadowBlur = u * 3;
-      ctx.beginPath(); ctx.arc(x, y, r * bob + u * 1.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * this.progress); ctx.stroke();
+      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = u * 2.4; ctx.lineCap = 'round';
+      ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = u * 3;
+      ctx.beginPath(); ctx.arc(x, y, r * bob + u * 1.7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * this.progress); ctx.stroke();
     }
     ctx.restore();
     drawEmoji(ctx, this.emoji, x, y, r * 0.72 * bob);

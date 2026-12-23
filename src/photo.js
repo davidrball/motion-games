@@ -3,6 +3,8 @@
 // and save it to the photos/ folder next to the game (via serve.py).
 
 import { rand, label } from './ui.js';
+import { FONT } from './theme.js';
+import { drawFox, drawRaccoon, drawGrass } from './cast.js';
 
 const MAX_SHOTS = 8;
 const MIN_GAP_MS = 1200;
@@ -77,7 +79,7 @@ export class PhotoBooth {
     ctx.drawImage(canvas, -pw / 2, -ph / 2, pw, ph);
     if (caption) {
       ctx.fillStyle = '#2b1d6b';
-      ctx.font = `bold ${Math.round(bottom * 0.45)}px "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif`;
+      ctx.font = `bold ${Math.round(bottom * 0.45)}px ${FONT}`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(caption, 0, ph / 2 + bottom / 2);
     }
@@ -87,13 +89,21 @@ export class PhotoBooth {
 
 /**
  * Shared end-of-round screen: big title, a line of text, "New best", and the
- * action photo on the right.
+ * action photo on the right. The fox celebrates and the raccoon giggles along
+ * the bottom; `raccoon` changes how (e.g. { pose: 'cheer', splat: '#ff3b5c' }).
  */
-export function drawResults(ctx, app, { line, newBest, sinceMs, photo, saved }) {
+export function drawResults(ctx, app, { line, newBest, sinceMs, photo, saved, raccoon }) {
   const { stage } = app;
   const { w, h, unit } = stage;
   const pop = Math.min(1, sinceMs / 330);
   const cx = photo ? w * 0.36 : w / 2;
+  const now = performance.now();
+  // They run in from the two sides: the fox jumping for joy, the raccoon already planning her next prank.
+  const run = 1 - (1 - Math.min(1, sinceMs / 700)) ** 3;
+  const jump = run === 1 && !app.stickers.reveal ? Math.abs(Math.sin(now / 260)) * unit * 3 : 0;
+  drawGrass(ctx, stage, 6 * run);
+  drawFox(ctx, w * (-0.12 + 0.35 * run), h * 0.975 - jump, unit * 34, { pose: 'cheer', mood: 'joy', now });
+  drawRaccoon(ctx, w * (1.12 - 0.29 * run), h * 0.975, unit * 29, { pose: 'giggle', mood: 'sly', now, flip: true, ...raccoon });
   if (app.settings.players === 2) line = line.replace(/^You /, 'Together you ');
   label(ctx, stage, 'Great job!', cx, h * 0.2, 13 * pop, '#ffd23f');
   label(ctx, stage, line, cx, h * 0.2 + unit * 13, (photo ? 6 : 7) * pop, '#fff');
