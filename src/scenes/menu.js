@@ -60,7 +60,10 @@ export class Menu {
     // Small credits button in the corner (the free songs ask for a credit).
     this.creditsBtn = new HoldButton({ emoji: '📜', text: 'Credits', x: 0.94, y: 0.84, r: 3.2, color: '#9b5de5', onSelect: () => app.setScene('credits') });
     this.book = new HoldButton({ emoji: '📒', text: 'Stickers', x: 0.08, y: 0.12, r: 4.5, color: '#8ac926', onSelect: () => app.setScene('stickers') });
-    this.extras = [this.players, this.musicBtn, this.creditsBtn, this.book];
+    // Silly Dogs: when a dog wanders into any game, it breathes fire, farts, ...
+    this.dogsBtn = new HoldButton({ emoji: '🐶', text: '', x: 0.28, y: 0.12, r: 4.5, color: '#ff9f1c', repeat: true,
+      onSelect: () => app.dogs.set(!app.dogs.on) });
+    this.extras = [this.players, this.musicBtn, this.creditsBtn, this.book, this.dogsBtn];
   }
 
   /** Show a category's games, or the category buttons again with null. */
@@ -92,6 +95,7 @@ export class Menu {
     this.players.text = two ? '2 players' : '1 player';
     this.musicBtn.emoji = music.level === 0 ? '🔇' : '🎵';
     this.musicBtn.text = `Music ${music.levelName}`;
+    this.dogsBtn.text = `Silly dogs ${this.app.dogs.status}`;
     // `buttons` is a fresh list, so a button that switches screens mid-loop is safe.
     for (const b of this.buttons) b.update(dt, this.app.hands, this.app.stage);
   }
