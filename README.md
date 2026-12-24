@@ -28,6 +28,7 @@ nothing is uploaded) turns their body into the controller.
 - **Bowling** (key `8`): stand where you want to aim (the ball follows you left and right), then swing an arm up fast to roll it. A harder swing rolls it faster and scatters more pins, and a really hard one sets the ball on fire; a gentle swing still works. Bumpers are always on, the ball and pins are big, and there are five frames of two rolls. With two players you take turns, one frame each. Grown-ups: **T** rolls the ball for testing (gentle, then strong, then super).
 - **Balloon** (key `9`): balloon tennis. A slow, floaty balloon drifts down; bop it back up with your hands (or your head!). Every bop counts, and every 10 in a row gets a cheer. A hard swat sends it zooming into the ceiling. If it touches the floor it just bounces and the streak starts again. Two players get two balloons.
 - **Freeze Dance** (key `Z`): music plays and you dance; when it stops, FREEZE! The game checks that you hold still for about three seconds, then gives a star (or a giggly "Wiggly!"). Six freezes per round, and with two players each of you is checked. If it's too strict or too easy, add `?still=1.5` (easier) or `?still=0.8` (stricter) to the URL; press **D** during the game to see everyone's wiggle number.
+- **Fox Flight** (key `A`): the fox flies a little plane over the woods and your arms are the wings. Hold them out and tilt to turn; raise or lower both to fly higher or lower. Go through golden rings and lines of stars; a big arrow points the way when the next one is off to the side. Rain clouds are only a splash. With your arms down the plane just flies straight. It gets used to how high you hold your arms, so tired arms are fine. Two players get a plane each. Grown-ups: the arrow keys nudge the plane for testing.
 - **Body check** (key `0`): the camera with a skeleton overlay, for setting up the room.
 
 On Mac/Linux run `python3 serve.py` instead.
@@ -42,6 +43,7 @@ Two characters run through the whole game. The **fox** (Dad) is the helper: he g
 | Goalie | Every third kick is a trick shot | Block it at the ring |
 | Bubbles | Rides up in a giant bubble | Touch it three times; it pops into lots of little ones |
 | Fox Run | Runs ahead with the stars, dropping them | Follow her for the stars, then catch her for three more |
+| Fox Flight | Lands on a wing and makes the plane lean | Wiggle your arms; she floats off on a parachute and leaves a trail of stars |
 | Bowling | Dances in front of the pins (frames 2 and 4) | Bowl her over and all the pins go down |
 | Balloon | Dangles from the balloon's string | Bop the balloon three times |
 | Freeze Dance | Pulls faces in every second freeze | Don't laugh! |
@@ -96,7 +98,7 @@ Adding stickers for a new game: call `registerStickers()` from the game's file a
 
 ## Silly Dogs
 
-Hold a hand on the 🐶 button on the menu (or press **G**) to turn it on; the choice is remembered. After that, whenever a dog wanders into the picture it breathes fire, farts, burps a rainbow, shoots laser eyes, does a giant WOOF or puts on sunglasses, over the top of whichever game you're playing. Each dog gets its own tricks, a few seconds apart. It does nothing in Fox Run, which doesn't show the camera full-screen.
+Hold a hand on the 🐶 button on the menu (or press **G**) to turn it on; the choice is remembered. After that, whenever a dog wanders into the picture it breathes fire, farts, burps a rainbow, shoots laser eyes, does a giant WOOF or puts on sunglasses, over the top of whichever game you're playing. Each dog gets its own tricks, a few seconds apart. It does nothing in Fox Run and Fox Flight, which don't show the camera full-screen.
 
 The dog spotting runs on this computer in a background worker, on the processor rather than the graphics chip, to leave body tracking alone. Press **D** to see what it has found (green box: dog, yellow circle: face) and how long each look takes. Add `?dogtrick=fire` (or `fart`, `rainbow`, `laser`, `woof`, `shades`) to the address to see just one trick. A cat counts as a dog.
 
@@ -120,6 +122,7 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | 8 | Bowling |
 | 9 | Balloon |
 | Z | Freeze Dance |
+| A | Fox Flight |
 | K | Sticker book (← → turn pages) |
 | P | Switch between 1 and 2 players |
 | V | Music volume: off / quiet / normal / loud |
@@ -169,6 +172,8 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/scenes/goalie.js`: Goalie
 - `src/scenes/bubbles.js`: Bubbles
 - `src/scenes/run.js`: Fox Run
+- `src/scenes/plane.js`: Fox Flight
+- `src/wings.js`: turns arm angles into steering for Fox Flight
 - `src/scenes/spell.js`: Spell It (word list at the top of the file)
 - `src/speech.js`: spoken prompts (browser text-to-speech)
 - `src/grab.js`: pick-up-and-carry for tiles (used by Numbers and Sounds)
@@ -194,3 +199,4 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 4. ✅ Bubbles, two players, action photos
 5. ✅ Reach zone for the screen edges; Fox Run replaces Jump & Duck
 6. ✅ Bowling, balloon tennis, freeze dance
+7. ✅ Fox Flight: tilt your arms to fly a plane

@@ -12,7 +12,7 @@ import { coach } from '../coach.js';
 import { say } from '../speech.js';
 import { raccoonSays } from '../pranks.js';
 import { LM } from '../pose.js';
-import { drawSkeleton } from './bodycheck.js';
+import { drawMiniCamera } from './bodycheck.js';
 import { drawResults } from '../photo.js';
 import { FOX_COLORS, drawFoxBack, drawRaccoon } from '../cast.js';
 import { rand, pick, label, drawEmoji, drawTimer, confetti, updateParticles, drawParticles, HoldButton, PARTY_COLORS, scoreX, SCORE_Y } from '../ui.js';
@@ -335,7 +335,7 @@ export class RunGame {
     for (const pl of this.players.values()) this.drawRunner(ctx, pl, now, FOX_COLORS[i++ % 2]);
     for (const it of items) if (it.z <= Z_PLAYER) it.draw();   // things that already passed are in front
 
-    this.drawCamera(ctx);
+    drawMiniCamera(ctx, this.app);
     drawParticles(ctx, this.particles);
     if (this.state !== 'play') {
       if (this.state === 'ready' || now - this.doneAt > 2500) this.startBtn.draw(ctx, this.stage, now);
@@ -474,23 +474,5 @@ export class RunGame {
     ctx.beginPath(); ctx.ellipse(ground.x, ground.y, size * 0.28 * (1 - pl.hop * 0.3), size * 0.06, 0, 0, Math.PI * 2); ctx.fill();
     drawFoxBack(ctx, f.x, f.y - Math.abs(run) * size * 0.03, size, { run, now, colors, squash: pl.squash,
       lean: pl.wobble * Math.sin(now / 40) * 0.25 + (pl.leanTarget ?? 0) * 0.12 });
-  }
-
-  /** Small mirror picture of the camera in the top-right corner, with skeletons. */
-  drawCamera(ctx) {
-    const { stage } = this;
-    const v = this.app.tracker?.video;
-    if (!v || v.readyState < 2) return;
-    const { w, unit } = stage;
-    const pw = w * 0.2, ph = (pw * v.videoHeight) / v.videoWidth;
-    const x = w - pw - unit * 2, y = unit * 2;
-    ctx.save();
-    ctx.fillStyle = '#fff'; ctx.fillRect(x - 4, y - 4, pw + 8, ph + 8);
-    ctx.translate(x + pw, y); ctx.scale(-1, 1);
-    ctx.drawImage(v, 0, 0, pw, ph);
-    ctx.restore();
-    // Skeletons, mapped into the little picture.
-    const mini = { unit: unit * 0.3, toScreen: (p) => ({ x: x + p.x * pw, y: y + p.y * ph }) };
-    for (const p of this.app.poses) drawSkeleton(ctx, mini, p, { width: 2 });
   }
 }

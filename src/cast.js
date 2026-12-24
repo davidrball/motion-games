@@ -2,7 +2,7 @@
 // they stay sharp on a TV and can be posed and animated from code.
 //
 //   drawFox(ctx, x, y, height, { pose, mood, now, ... })       facing us
-//   drawFoxBack(ctx, x, y, height, { run, colors, now })       seen from behind (Fox Run)
+//   drawFoxBack(ctx, x, y, height, { run, colors, now })       seen from behind (Fox Run, Fox Flight)
 //   drawRaccoon(ctx, x, y, height, { pose, mood, now, ... })
 //   drawFoxHead / drawRaccoonHead(ctx, x, y, radius)           for icons
 //
@@ -164,7 +164,7 @@ export function drawFox(ctx, x, y, height, { pose = 'stand', mood = 'smile', now
 }
 
 /** The fox running away from us. `run` swings -1..1 with each stride (0 = standing). */
-export function drawFoxBack(ctx, x, y, height, { run = 0, now = 0, colors = FOX, ...place } = {}) {
+export function drawFoxBack(ctx, x, y, height, { run = 0, now = 0, colors = FOX, tail = true, ...place } = {}) {
   begin(ctx, x, y, height, place);
   oval(ctx, -30, -9 - Math.max(0, run) * 26, 27, 14, colors.dark, 6);
   oval(ctx, 30, -9 - Math.max(0, -run) * 26, 27, 14, colors.dark, 6);
@@ -182,6 +182,7 @@ export function drawFoxBack(ctx, x, y, height, { run = 0, now = 0, colors = FOX,
   shape(ctx, 'M-54,-132 Q0,-98 54,-132 L50,-104 Q0,-74 -50,-104Z', colors.scarf);
   ctx.save(); ctx.translate(36, -108); ctx.rotate(-0.5 + flap * 0.02);
   shape(ctx, 'M-8,-6 L52,2 L46,26 L-10,14Z', colors.scarfDark); ctx.restore();
+  if (!tail) { ctx.restore(); return; }
   // The big tail swings in front of everything, because we're behind the fox.
   ctx.save(); ctx.translate(0, -44); ctx.rotate(Math.sin(now / 150) * 0.28);
   shape(ctx, 'M-10,4 C-52,-14 -58,-70 -34,-112 C-22,-134 -4,-146 10,-160 C44,-124 56,-70 38,-24 C30,-4 8,10 -10,4Z', colors.fur);

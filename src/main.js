@@ -19,6 +19,7 @@ import { drawTitle } from './scenes/title.js';
 import { Menu } from './scenes/menu.js';
 import { BubbleGame } from './scenes/bubbles.js';
 import { RunGame } from './scenes/run.js';
+import { PlaneGame } from './scenes/plane.js';
 import { SpellGame } from './scenes/spell.js';
 import { NumberGame } from './scenes/numbers.js';
 import { SoundGame } from './scenes/sounds.js';
@@ -73,6 +74,7 @@ const SCENES = {
   goalie: () => new GoalieGame(app),
   bubbles: () => new BubbleGame(app),
   run: () => new RunGame(app),
+  plane: () => new PlaneGame(app),
   spell: () => new SpellGame(app),
   numbers: () => new NumberGame(app),
   sounds: () => new SoundGame(app),
@@ -233,6 +235,7 @@ addEventListener('keydown', (e) => {
   if (k === '8') return setScene('bowling');
   if (k === '9') return setScene('balloon');
   if (k === 'z') return setScene('freeze');
+  if (k === 'a') return setScene('plane');
   if (k === 'k') return setScene('stickers');
   if (k === 'b') { app.hands.reach = !app.hands.reach; localStorage.setItem('reach', app.hands.reach ? '1' : '0'); return; }
   if (k === 'v') { app.musicNote = { text: `🎵 Music: ${music.cycleLevel()}`, until: performance.now() + 1500 }; return; }
