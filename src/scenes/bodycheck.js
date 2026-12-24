@@ -34,3 +34,20 @@ export function drawSkeleton(ctx, stage, pose, { color = 'rgba(120, 220, 255, 0.
   }
   ctx.restore();
 }
+
+/** Small mirror picture of the camera in the top-right corner, with skeletons, for games that draw their own world. */
+export function drawMiniCamera(ctx, app) {
+  const v = app.tracker?.video;
+  if (!v || v.readyState < 2) return;
+  const { w, unit } = app.stage;
+  const pw = w * 0.2, ph = (pw * v.videoHeight) / v.videoWidth;
+  const x = w - pw - unit * 2, y = unit * 2;
+  ctx.save();
+  ctx.fillStyle = '#fff'; ctx.fillRect(x - 4, y - 4, pw + 8, ph + 8);
+  ctx.translate(x + pw, y); ctx.scale(-1, 1);
+  ctx.drawImage(v, 0, 0, pw, ph);
+  ctx.restore();
+  // Skeletons, mapped into the little picture.
+  const mini = { unit: unit * 0.3, toScreen: (p) => ({ x: x + p.x * pw, y: y + p.y * ph }) };
+  for (const p of app.poses) drawSkeleton(ctx, mini, p, { width: 2 });
+}
