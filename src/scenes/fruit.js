@@ -14,7 +14,7 @@ import { raccoonSays, GIGGLES } from '../pranks.js';
 import { INK } from '../theme.js';
 import { coach } from '../coach.js';
 import { drawSkeleton } from './bodycheck.js';
-import { sprite, rand, pick, label, drawTimer, confetti, HoldButton } from '../ui.js';
+import { sprite, rand, pick, label, drawTimer, confetti, HoldButton, scoreX, SCORE_Y } from '../ui.js';
 import { drawResults } from '../photo.js';
 
 const ROUND_SECONDS = Number(new URLSearchParams(location.search).get('round')) || 60;
@@ -351,7 +351,7 @@ export class FruitGame {
     const { w, h, unit } = this.stage;
     if (this.state === 'play') {
       // Score: a fruit icon and a big number.
-      this.label(ctx, `🍉 ${this.score}`, unit * 21, unit * 9, 8, '#fff', 'left');
+      this.label(ctx, `🍉 ${this.score}`, scoreX(this.stage), unit * SCORE_Y, 8, '#fff', 'left');
       drawTimer(ctx, this.stage, this.timeLeft, ROUND_SECONDS);
     }
     if (this.state === 'done') {

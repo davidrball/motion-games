@@ -1,4 +1,4 @@
-// Picture menu: hold a hand over a big button to pick a game.
+// Picture menu: hold a hand over a big button (or click it) to pick a game.
 //
 // Two levels so the screen stays calm: first three big category buttons
 // (Learning, Fun, Sports), then the games in that category. Buttons sit up
@@ -7,7 +7,7 @@
 // the games never overlap the category button you just held, so the same hand
 // can't launch a game by staying put.
 import { coach } from '../coach.js';
-import { HoldButton, label, tint, drawEmoji } from '../ui.js';
+import { HoldButton, CORNER, label, tint, drawEmoji } from '../ui.js';
 import { music } from '../music.js';
 import { say } from '../speech.js';
 import { sfx } from '../audio.js';
@@ -58,18 +58,18 @@ export class Menu {
         onSelect: () => app.setScene(scene) }));
     }
     // Back to the categories: same corner and longer hold as the in-game Quit button.
-    this.back = new HoldButton({ emoji: '⬅️', text: 'Back', x: 0.05, y: 0.1, r: 4.5, holdMs: 1500, color: '#ff5fa2', onSelect: () => this.open(null) });
+    this.back = new HoldButton({ emoji: '⬅️', text: 'Back', ...CORNER, holdMs: 1500, onSelect: () => this.open(null) });
 
-    this.players = new HoldButton({ emoji: '👤', text: '1 player', x: 0.92, y: 0.12, r: 4.5, color: '#ffd23f', repeat: true,
+    this.players = new HoldButton({ emoji: '👤', text: '1 player', x: 0.92, y: 0.14, r: 6, corner: 'right', color: '#ffd23f', repeat: true,
       onSelect: () => app.setPlayers(app.settings.players === 1 ? 2 : 1) });
     // Music volume: each hold steps off -> quiet -> normal -> loud.
-    this.musicBtn = new HoldButton({ emoji: '🎵', text: '', x: 0.72, y: 0.12, r: 4.5, color: '#4cc9f0', repeat: true,
+    this.musicBtn = new HoldButton({ emoji: '🎵', text: '', x: 0.72, y: 0.14, r: 6, color: '#4cc9f0', repeat: true,
       onSelect: () => music.cycleLevel() });
     // Small credits button in the corner (the free songs ask for a credit).
     this.creditsBtn = new HoldButton({ emoji: '📜', text: 'Credits', x: 0.94, y: 0.84, r: 3.2, color: '#9b5de5', onSelect: () => app.setScene('credits') });
-    this.book = new HoldButton({ emoji: '📒', text: 'Stickers', x: 0.08, y: 0.12, r: 4.5, color: '#8ac926', onSelect: () => app.setScene('stickers') });
+    this.book = new HoldButton({ emoji: '📒', text: 'Stickers', x: 0.08, y: 0.14, r: 6, corner: 'left', fresh: true, color: '#8ac926', onSelect: () => app.setScene('stickers') });
     // Silly Dogs: when a dog wanders into any game, it breathes fire, farts, ...
-    this.dogsBtn = new HoldButton({ emoji: '🐶', text: '', x: 0.28, y: 0.12, r: 4.5, color: '#ff9f1c', repeat: true,
+    this.dogsBtn = new HoldButton({ emoji: '🐶', text: '', x: 0.28, y: 0.14, r: 6, color: '#ff9f1c', repeat: true,
       onSelect: () => app.dogs.set(!app.dogs.on) });
     this.extras = [this.players, this.musicBtn, this.creditsBtn, this.book, this.dogsBtn];
   }

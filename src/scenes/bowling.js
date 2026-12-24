@@ -18,7 +18,7 @@ import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
 import { PLAYER_COLORS } from '../hands.js';
 import { registerStickers } from '../stickers.js';
-import { rand, pick, label, tint, drawEmoji, confetti, updateParticles, drawParticles, HoldButton, roundRect, PARTY_COLORS } from '../ui.js';
+import { rand, pick, label, tint, drawEmoji, confetti, updateParticles, drawParticles, HoldButton, roundRect, PARTY_COLORS, scoreX, SCORE_Y } from '../ui.js';
 
 registerStickers('bowling', { emoji: '🎳', name: 'Bowling', stickers: [
   { id: 'bowling-play', emoji: '🎳', rounds: 1, hint: 'Play a round' },
@@ -428,7 +428,7 @@ export class BowlingGame {
   drawHud(ctx, now) {
     const { w, h, unit } = this.stage;
     if (this.state === 'play') {
-      label(ctx, this.stage, `🎳 ${this.score}`, unit * 21, unit * 9, 8, '#fff', 'left');
+      label(ctx, this.stage, `🎳 ${this.score}`, scoreX(this.stage), unit * SCORE_Y, 8, '#fff', 'left');
       // Frame boxes across the top
       const bw = unit * 9, gap = unit * 1.5, total = FRAMES * bw + (FRAMES - 1) * gap;
       for (let i = 0; i < FRAMES; i++) {

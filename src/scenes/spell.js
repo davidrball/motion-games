@@ -98,11 +98,11 @@ export class SpellGame {
     this.say(`Can you spell ${word.toLowerCase()}?`);
   }
 
-  /** Spread positions down the left and right sides and along the top corners. */
+  /** Spread positions down the left and right sides and along the top corners, clear of the Quit button. */
   edgeSpots(n) {
     const { w, h } = this.stage;
     const all = [
-      [0.1, 0.32], [0.1, 0.52], [0.1, 0.72], [0.9, 0.32], [0.9, 0.52], [0.9, 0.72],
+      [0.1, 0.48], [0.1, 0.7], [0.9, 0.32], [0.9, 0.52], [0.9, 0.72],
       [0.24, 0.2], [0.76, 0.2], [0.22, 0.88], [0.78, 0.88], [0.4, 0.9], [0.6, 0.9],
     ].sort(() => Math.random() - 0.5);
     return all.slice(0, n).map(([x, y]) => ({ x: (x + rand(-0.015, 0.015)) * w, y: (y + rand(-0.02, 0.02)) * h }));
