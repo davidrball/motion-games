@@ -2,6 +2,8 @@
 // hand plus the movement since last frame, which games use for hit tests.
 // Player 1's hands are pink and yellow; player 2's are blue and green.
 
+import { SwingMeter, swingForce } from './swing.js';
+
 export const PLAYER_COLORS = [
   { left: '#ff5fa2', right: '#ffd23f' },
   { left: '#4cc9f0', right: '#8ac926' },
@@ -94,7 +96,7 @@ export class Hands {
 
   _hand(player, side) {
     const key = `${player}:${side}`;
-    if (!this.hands.has(key)) this.hands.set(key, { player, side, trail: [], prev: null, pos: null, lastSeen: null, speed: 0 });
+    if (!this.hands.has(key)) this.hands.set(key, { player, side, trail: [], prev: null, pos: null, lastSeen: null, speed: 0, swing: new SwingMeter() });
     return this.hands.get(key);
   }
 
@@ -131,6 +133,7 @@ export class Hands {
     if (ok) {
       s.pos = { ...this._toScreen(pose, h), t: now };
       s.raw = this.stage.toScreen(h);   // where the hand really is in the camera picture
+      s.swing.add(s.raw.x, s.raw.y, (this.reach && this.bodies.get(pose.id)) || this.bodySize(pose), now, !!h.estimated);
       s.trail.push(s.pos);
       s.lastSeen = s.pos;
     } else if (s.lastSeen && now - s.lastSeen.t < HOLD_MS) {
@@ -158,10 +161,20 @@ export class Hands {
     for (const s of this.hands.values()) {
       if (!s.pos) continue;
       const a = s.prev && s.pos.t - s.prev.t < STALE_MS ? s.prev : s.pos;
-      out.push({ player: s.player, side: s.side, a, b: s.pos, raw: s.raw, speed: s.speed });
+      out.push({ player: s.player, side: s.side, a, b: s.pos, raw: s.raw, speed: s.speed, force: swingForce(s.swing.peak(performance.now())) });
     }
     return out;
   }
+
+  /** How hard a hand is swinging right now, 0..1 (see swing.js). Pass a segment to ask about the hand that made it. */
+  force({ player, side }) {
+    if (side === 'mouse') return this.mouse?.segment?.force || 0;
+    const s = this.hands.get(`${player}:${side}`);
+    return s ? swingForce(s.swing.peak(performance.now())) : 0;
+  }
+
+  /** The fastest swing in the last two seconds, for the info panel. */
+  topSwing(now) { return Math.max(0, ...[...this.hands.values()].map((s) => s.swing.peak(now, 2000))); }
 
   draw(ctx, now, { radius = 4 } = {}) {
     const u = this.stage.unit;

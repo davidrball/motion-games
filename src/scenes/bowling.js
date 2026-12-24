@@ -1,6 +1,7 @@
 // Bowling: stand where you want to aim, then swing an arm up fast to roll the
 // ball. Kid bowling rules: bumpers on (no gutter balls), big ball, big pins,
-// five frames of two rolls. No way to lose; every pin counts. In some frames the
+// five frames of two rolls. The harder the swing, the faster the ball and the
+// further the pins fly; a super swing sets the ball on fire. Any swing rolls it. No way to lose; every pin counts. In some frames the
 // raccoon dances in front of the pins: hit her and she tumbles into all of them.
 //
 // The lane is drawn in simple perspective. Ball and pins live in "lane space":
@@ -13,6 +14,7 @@ import { coach } from '../coach.js';
 import { LM } from '../pose.js';
 import { say } from '../speech.js';
 import { drawRaccoon } from '../cast.js';
+import { swingLevel, FOLLOW_S } from '../swing.js';
 import { Tumble, raccoonSays } from '../pranks.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
@@ -35,10 +37,12 @@ const BALL_R = 0.24;         // generous, so most rolls hit something
 const PIN_R = 0.09;
 const BUMPER_X = 1.05;       // the ball bounces off the bumpers here
 const SWING_SPEED = 85;      // hand speed (stage units per second) that counts as a throw
-const CHAIN_CHANCE = 0.7;    // chance a flying pin knocks over a pin it touches
+const EASY_FORCE = 0.1;      // ...or this much force, so a small player far away doesn't have to swing harder
+const CHAIN_CHANCE = 0.7;    // chance a flying pin knocks over a pin it touches (more after a hard roll)
 const PERSPECTIVE = 2.6;     // how much the far end shrinks
 const RACCOON_FRAMES = new Set([2, 4]);   // first roll of these frames
 const RACCOON_Z = 0.7, RACCOON_R = 0.2;    // where she dances, and how wide she is
+const FLAMES = ['#ffd23f', '#ff9f1c', '#ff5d2e', '#ff3b3b'];
 const CHEERS = ['Nice roll!', 'Crash!', 'Boom!', 'Wow!', 'Super!'];
 
 // Standard 10-pin triangle, headpin nearest the bowler.
@@ -67,10 +71,10 @@ export class BowlingGame {
     this.phase = 'aim';   // during play: 'aim' | 'rolling' | 'settle'
     this.phaseT = 0;
     this.frame = 1; this.roll = 1; this.score = 0; this.frameScores = []; this.strikes = 0;
-    this.ball = { x: 0, z: 0.03, vx: 0, vz: 0, spin: 0 };
+    this.ball = { x: 0, z: 0.03, vx: 0, vz: 0, spin: 0, force: 0 };
     this.particles = []; this.popups = [];
     this.photo = null; this.photoSaved = false;
-    this.aimX = 0;
+    this.aimX = 0; this.testThrow = 0;
     this.raccoon = null; this.tumble = null;
     this.setPins();
     this.startBtn.reset(); this.startBtn.y = 0.5; this.startBtn.text = 'Touch the pins to start!';
@@ -81,7 +85,7 @@ export class BowlingGame {
   onKey(k) {
     if (k === 'r') this.startRound();
     if (k === 's') this.showSkeleton = !this.showSkeleton;
-    if (k === 't' && this.state === 'play' && this.phase === 'aim') this.throwBall(rand(-0.1, 0.1), 150);   // grown-up test throw
+    if (k === 't' && this.state === 'play' && this.phase === 'aim') this.throwBall(rand(-0.1, 0.1), [0, 0.5, 1][this.testThrow++ % 3]);   // grown-up test throws: gentle, strong, super
   }
 
   startRound() {
@@ -148,25 +152,66 @@ export class BowlingGame {
     // A quick upward swing of either hand rolls the ball.
     const sh = this.stage.toScreen(pose.points[LM.LEFT_SHOULDER]).y;
     for (const s of this.app.hands.segments()) {
-      if (s.player !== pose.id || s.speed < SWING_SPEED) continue;
+      if (s.player !== pose.id || (s.speed < SWING_SPEED && s.force < EASY_FORCE)) continue;
       const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y;
       if (dy < 0 && -dy > Math.abs(dx) * 0.7 && s.a.y > sh - this.stage.unit * 4) {
-        this.throwBall(Math.max(-1, Math.min(1, dx / Math.max(1, -dy))) * 0.25, s.speed);
+        this.throwBall(Math.max(-1, Math.min(1, dx / Math.max(1, -dy))) * 0.25, s.force, s);
         return;
       }
     }
   }
 
-  throwBall(drift, speed) {
+  /** `hand` is the segment that threw it; the swing can still build up for a moment after the ball leaves. */
+  throwBall(drift, force, hand = null) {
     const b = this.ball;
-    b.vz = 0.55 + Math.min(0.5, (speed - SWING_SPEED) / 300);
+    b.hand = hand; b.released = false;
+    this.setForce(force);
     b.vx = drift;
     this.phase = 'rolling'; this.phaseT = 0;
     this.hitThisRoll = 0;
-    sfx.roll(1 / b.vz + 0.3);
+  }
+
+  setForce(force) {
+    this.ball.force = force;
+    this.ball.vz = 0.55 + force * 0.95;
+  }
+
+  /** The swing is over: now we know how hard it was. */
+  release() {
+    const b = this.ball, { w, h } = this.stage;
+    b.released = true;
+    sfx.roll((1.08 - b.z) / b.vz + 0.2);
+    const level = swingLevel(b.force);
+    if (!level) return;
+    sfx.smash(level);
+    this.popup(level === 2 ? '🔥 SUPER ROLL! 🔥' : 'Strong!', w / 2, h * 0.5, level === 2 ? '#ff9f1c' : '#ffd23f', level === 2 ? 12 : 8);
+  }
+
+  /** Sparks behind a strong ball, flames behind a super one. */
+  trail(dt) {
+    const b = this.ball, { w, unit } = this.stage, level = swingLevel(b.force);
+    if (!b.released || !level) return;
+    b.sparks = (b.sparks || 0) + dt * (level === 2 ? 140 : 40);
+    const s = this.project(b.x, b.z), r = BALL_R * w * 0.25 * s.s;
+    for (; b.sparks >= 1; b.sparks--) {
+      this.particles.push({ x: s.x + rand(-0.8, 0.8) * r, y: s.y - rand(0, 1.4) * r, vx: rand(-6, 6) * unit, vy: rand(-22, -4) * unit * (0.4 + s.s),
+        r: r * (level === 2 ? rand(0.12, 0.35) : rand(0.06, 0.14)), color: pick(level === 2 ? FLAMES : ['#ffd23f', '#fff']), life: rand(0.2, 0.5) });
+    }
   }
 
   updateRoll(dt) {
+    const b = this.ball;
+    if (!b.released) {
+      if (b.hand) this.setForce(Math.max(b.force, this.app.hands.force(b.hand)));
+      if (!b.hand || this.phaseT > FOLLOW_S) this.release();
+    }
+    this.trail(dt);
+    // Small steps, so a fast ball can't skip past a pin.
+    const steps = Math.ceil(b.vz * dt / 0.02);
+    for (let i = 0; i < steps && this.phase === 'rolling'; i++) this.stepBall(dt / steps);
+  }
+
+  stepBall(dt) {
     const b = this.ball;
     b.z += b.vz * dt;
     b.x += b.vx * dt;
@@ -180,7 +225,7 @@ export class BowlingGame {
       if (p.down) continue;
       const dx = p.x - b.x, dz = (p.z - b.z) * Z_SCALE;
       const d = Math.hypot(dx, dz);
-      if (d < BALL_R + PIN_R) this.knock(p, dx / (d || 1), dz / (d || 1), 2.2);
+      if (d < BALL_R + PIN_R) this.knock(p, dx / (d || 1), dz / (d || 1), 2.2 + b.force * 1.8);
     }
     if (b.z > 1.08) {
       this.phase = 'settle'; this.phaseT = 0;
@@ -226,7 +271,7 @@ export class BowlingGame {
         const dx = q.x - p.x, dz = (q.z - p.z) * Z_SCALE, d = Math.hypot(dx, dz);
         if (d < PIN_R * 2.6 && !q.missed?.has(p)) {
           // Not every bump topples a pin, so a good roll is often a strike but not always.
-          if (Math.random() < CHAIN_CHANCE) { this.knock(q, dx / (d || 1), dz / (d || 1), moving * 0.8); sfx.pins(1); }
+          if (Math.random() < CHAIN_CHANCE + (this.ball.force || 0) * 0.2) { this.knock(q, dx / (d || 1), dz / (d || 1), moving * 0.8); sfx.pins(1); }
           else (q.missed ||= new Set()).add(p);
         }
       }
@@ -273,7 +318,7 @@ export class BowlingGame {
         sfx.jumpCue(); say('The raccoon is in the way! Can you bowl her over?');
       }
     }
-    this.ball = { x: this.aimX, z: 0.03, vx: 0, vz: 0, spin: 0 };
+    this.ball = { x: this.aimX, z: 0.03, vx: 0, vz: 0, spin: 0, force: 0 };
     this.phase = 'aim'; this.phaseT = 0;
   }
 

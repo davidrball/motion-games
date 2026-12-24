@@ -8,6 +8,7 @@ import { PoseTracker } from './pose.js';
 import { Stage } from './stage.js';
 import { Hands } from './hands.js';
 import { Mouse } from './mouse.js';
+import { FULL } from './swing.js';
 import { PromptBox, coachState } from './coach.js';
 import { unlockAudio } from './audio.js';
 import { music, SCENE_SONGS } from './music.js';
@@ -297,7 +298,7 @@ function frame(now) {
     const v = tracker.video;
     $('debug-text').textContent =
       `tracking ${tracker.fps.toFixed(0)} fps · model ${tracker.model} (${tracker.delegate}) · camera ${v.videoWidth}×${v.videoHeight}` +
-      ` · ${tracker.poses.length} of ${app.settings.players} player(s) found · reach zone ${app.hands.reach ? 'on' : 'off'}`;
+      ` · ${tracker.poses.length} of ${app.settings.players} player(s) found · reach zone ${app.hands.reach ? 'on' : 'off'} · fastest swing ${app.hands.topSwing(now).toFixed(1)} (full power ${FULL})`;
   }
   if (app.settings.debug) $('debug-text').textContent += ` · lock-on ${tracker.lock.enabled ? `on (${tracker.candidates.length} people seen)` : 'off'} · silly dogs ${app.dogs.status}` +
     (app.dogs.on ? ` (${app.dogs.spotter.dogs.length} found, ${app.dogs.spotter.ms.toFixed(0)} ms per look)` : '');

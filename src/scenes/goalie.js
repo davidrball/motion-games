@@ -200,7 +200,8 @@ export class GoalieGame {
     const { unit } = this.stage;
     b.state = 'saved'; b.alpha = 1;
     const dx = b.x - seg.b.x;
-    b.vx = (dx >= 0 ? 1 : -1) * unit * rand(30, 60); b.vy = -unit * rand(60, 90); b.spin = rand(-12, 12);
+    const power = 1 + (seg.force || 0);   // a hard punch sends it flying
+    b.vx = (dx >= 0 ? 1 : -1) * unit * rand(30, 60) * power; b.vy = -unit * rand(60, 90) * (0.5 + 0.5 * power); b.spin = rand(-12, 12);
     for (let i = 0; i < 24; i++) {
       const a = rand(0, Math.PI * 2), sp = rand(15, 50) * unit;
       this.particles.push({ x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rand(0.6, 1.4) * unit, color: pick(PARTY_COLORS), life: rand(0.4, 0.9) });

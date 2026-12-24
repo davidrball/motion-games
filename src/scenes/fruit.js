@@ -239,7 +239,8 @@ export class FruitGame {
     const dx = seg.b.x - seg.a.x, dy = seg.b.y - seg.a.y;
     // Cut along the swipe; if the hand barely moved, pick a random diagonal cut.
     const angle = Math.hypot(dx, dy) > unit * 0.5 ? Math.atan2(dy, dx) : rand(-0.8, 0.8);
-    const push = unit * 25;
+    const power = 1 + (seg.force || 0);   // a hard swipe makes a bigger splat
+    const push = unit * 25 * power;
     for (const side of [-1, 1]) {
       this.halves.push({
         e: f.e, x: f.x, y: f.y, r: f.r, rot: f.rot, spin: f.spin + side * 2,
@@ -248,12 +249,12 @@ export class FruitGame {
         vy: Math.min(f.vy || 0, 0) * 0.3 + side * Math.cos(angle) * push - unit * 10,
       });
     }
-    for (let i = 0; i < 18; i++) {
-      const a = rand(0, Math.PI * 2), sp = rand(10, 45) * unit;
+    for (let i = 0; i < 18 * power; i++) {
+      const a = rand(0, Math.PI * 2), sp = rand(10, 45) * unit * power;
       this.particles.push({ x: f.x, y: f.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - unit * 10,
         r: rand(0.6, 1.6) * unit, color: f.juice, life: rand(0.4, 0.9) });
     }
-    this.splats.push({ x: f.x, y: f.y, r: f.r * 1.3, color: f.juice, life: 1.6, seed: Math.random() * 10 });
+    this.splats.push({ x: f.x, y: f.y, r: f.r * 1.3 * (0.6 + 0.4 * power), color: f.juice, life: 1.6, seed: Math.random() * 10 });
 
     if (f.button) { this.startRound(); return; }
     if (this.state !== 'play') return;

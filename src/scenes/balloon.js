@@ -1,7 +1,7 @@
 // Balloon Tennis: keep a slow, floaty balloon up in the air by bopping it with
 // your hands (or your head!). Counts every bop and cheers every 10 in a row.
 // If it touches the floor it just bounces and the streak starts again; there's
-// no way to lose. With two players there are two balloons. Twice a round the
+// no way to lose. A hard swat smacks it up into the ceiling; a gentle one floats it. With two players there are two balloons. Twice a round the
 // raccoon grabs the string and dangles from it; a few bops shake her off.
 
 import { distToSegment } from '../hands.js';
@@ -10,6 +10,7 @@ import { coach } from '../coach.js';
 import { LM } from '../pose.js';
 import { say } from '../speech.js';
 import { drawRaccoon } from '../cast.js';
+import { swingLevel, FOLLOW_S } from '../swing.js';
 import { Tumble, raccoonSays, GIGGLES } from '../pranks.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
@@ -124,7 +125,7 @@ export class BalloonGame {
       // Walls and ceiling
       if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.7; }
       if (b.x > w - b.r) { b.x = w - b.r; b.vx = -Math.abs(b.vx) * 0.7; }
-      if (b.y < b.r && b.vy < 0) { b.y = b.r; b.vy = Math.abs(b.vy) * 0.4; }
+      if (b.y < b.r && b.vy < 0) { this.hitCeiling(b); }
       // With the raccoon hanging on, her feet touch down first and she kicks off again.
       if (this.ride?.b === b && b.y > h - unit * DANGLE && b.vy > 0) { b.vy = -unit * 30; sfx.boing(1); }
       // Floor: a soft bounce, and the streak starts again.
@@ -136,13 +137,14 @@ export class BalloonGame {
           this.streak = 0;
         }
       }
+      this.followThrough(b, dt);
       if (b.cool > 0) continue;
       for (const s of segs) {
-        if (distToSegment(b.x, b.y, s.a, s.b) < b.r + unit * HAND_RADIUS) { this.bop(b, s.b, s.b.x - s.a.x, s.b.y - s.a.y, s.speed); break; }
+        if (distToSegment(b.x, b.y, s.a, s.b) < b.r + unit * HAND_RADIUS) { this.bop(b, s.b, s.b.x - s.a.x, s.b.y - s.a.y, s.speed, { hand: s }); break; }
       }
       if (b.cool > 0) continue;
       for (const hd of heads) {
-        if (Math.hypot(hd.x - b.x, hd.y - b.y) < b.r + hd.r) { this.bop(b, hd, 0, -1, 0, true); break; }
+        if (Math.hypot(hd.x - b.x, hd.y - b.y) < b.r + hd.r) { this.bop(b, hd, 0, -1, 0, { head: true }); break; }
       }
     }
 
@@ -184,16 +186,16 @@ export class BalloonGame {
   }
 
   /** A hand (or head) at `at`, moving by (dx, dy) this frame at `speed`, hits balloon `b`. */
-  bop(b, at, dx, dy, speed, head = false) {
+  bop(b, at, dx, dy, speed, { head = false, hand = null } = {}) {
     const { unit } = this.stage;
     b.cool = 0.35;   // one bop per touch
     b.squash = 1;
-    // Always pop it up; a faster upward swat sends it higher. Push away sideways
-    // from where it was hit, plus some of the hand's own sideways motion.
-    const up = Math.min(20, Math.max(0, speed - 20) * 0.2);
-    b.vy = -unit * (head ? 40 : 38 + up);
+    // Always pop it up. Push away sideways from where it was hit, plus some of
+    // the hand's own sideways motion. How hard the swat was adds to both (launch).
     const len = Math.hypot(dx, dy) || 1;
-    b.vx = (b.x - at.x) / b.r * unit * 14 + (dx / len) * Math.min(speed, 80) * unit * 0.25;
+    b.hit = { hand, t: 0, force: hand?.force || 0, side: dx / len, head, level: 0,
+      vx: (b.x - at.x) / b.r * unit * 14 + (dx / len) * Math.min(speed, 80) * unit * 0.25 };
+    this.launch(b);
     for (let i = 0; i < 8; i++) {
       const a = rand(0, Math.PI * 2), sp = rand(10, 25) * unit;
       this.particles.push({ x: b.x, y: b.y + b.r * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rand(0.4, 0.9) * unit, color: pick(PARTY_COLORS), life: rand(0.3, 0.6) });
@@ -206,11 +208,48 @@ export class BalloonGame {
     this.app.photos.snap();
     if (head) this.popup('Head bop!', b.x, b.y - b.r * 1.6, '#ffd23f', 6);
     else if (this.streak % 10 === 0) {
+      b.hit.quiet = true;   // the streak cheer is enough words
       this.popup(`${this.streak} in a row!`, this.stage.w / 2, this.stage.h * 0.3, '#ffd23f', 11);
       say(`${this.streak} in a row!`);
       sfx.cheer();
       confetti(this.particles, this.stage, 80);
-    } else if (Math.random() < 0.25) this.popup(pick(CHEERS), b.x, b.y - b.r * 1.6, '#fff', 5);
+    } else if (!b.hit.level && Math.random() < 0.25) this.popup(pick(CHEERS), b.x, b.y - b.r * 1.6, '#fff', 5);
+  }
+
+  /** Send the balloon off as hard as it was hit. */
+  launch(b) {
+    const { unit } = this.stage, h = b.hit;
+    b.vy = -unit * (h.head ? 40 : 32 + h.force * 53);
+    b.vx = h.vx + h.side * h.force * unit * 32;
+    b.force = h.force;
+    const level = swingLevel(h.force);
+    if (level <= h.level) return;
+    h.level = level;
+    sfx.smash(level);
+  }
+
+  /** The hand usually meets the balloon before the swing is at full speed, so let a swing that's still growing hit harder. */
+  followThrough(b, dt) {
+    const h = b.hit, { unit } = this.stage;
+    if (!h) return;
+    h.t += dt;
+    const force = h.hand ? this.app.hands.force(h.hand) : 0;
+    if (force > h.force && b.vy < 0 && h.t < FOLLOW_S) { h.force = force; this.launch(b); }
+    if (h.level === 2) {   // a sparkly tail while it's shooting up
+      for (let i = 0; i < 3; i++) this.particles.push({ x: b.x + rand(-0.6, 0.6) * b.r, y: b.y + b.r, vx: rand(-6, 6) * unit, vy: rand(5, 20) * unit, r: rand(0.6, 1.5) * unit, color: pick(['#ffd23f', '#ff9f1c', '#fff']), life: rand(0.25, 0.5) });
+    }
+    if (h.t < (h.level === 2 ? 0.35 : FOLLOW_S)) return;
+    if (h.level && !h.quiet && this.state === 'play') this.popup(h.level === 2 ? 'SUPER BOP!' : 'Strong!', b.x, Math.max(unit * 26, b.y + b.r * 2.2), h.level === 2 ? '#ff9f1c' : '#ffd23f', h.level === 2 ? 10 : 6);
+    b.hit = null;
+  }
+
+  hitCeiling(b) {
+    const { unit } = this.stage, fast = -b.vy / unit;
+    b.y = b.r; b.vy = Math.abs(b.vy) * 0.4;
+    if (fast < 40) return;
+    b.squash = 1;
+    sfx.bonk();
+    for (let i = 0; i < 16; i++) this.particles.push({ x: b.x + rand(-1, 1) * b.r, y: unit, vx: rand(-45, 45) * unit, vy: rand(5, 30) * unit, r: rand(0.5, 1.2) * unit, color: pick(PARTY_COLORS), life: rand(0.4, 0.8) });
   }
 
   finish() {
