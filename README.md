@@ -28,7 +28,7 @@ nothing is uploaded) turns their body into the controller.
 - **Bowling** (key `8`): stand where you want to aim (the ball follows you left and right), then swing an arm up fast to roll it. A harder swing rolls it faster and scatters more pins, and a really hard one sets the ball on fire; a gentle swing still works. Bumpers are always on, the ball and pins are big, and there are five frames of two rolls. With two players you take turns, one frame each. Grown-ups: **T** rolls the ball for testing (gentle, then strong, then super).
 - **Balloon** (key `9`): balloon tennis. A slow, floaty balloon drifts down; bop it back up with your hands (or your head!). Every bop counts, and every 10 in a row gets a cheer. A hard swat sends it zooming into the ceiling. If it touches the floor it just bounces and the streak starts again. Two players get two balloons.
 - **Freeze Dance** (key `Z`): music plays and you dance; when it stops, FREEZE! The game checks that you hold still for about three seconds, then gives a star (or a giggly "Wiggly!"). Six freezes per round, and with two players each of you is checked. If it's too strict or too easy, add `?still=1.5` (easier) or `?still=0.8` (stricter) to the URL; press **D** during the game to see everyone's wiggle number.
-- **Fox Flight** (key `A`): the fox flies a little plane over the woods and your arms are the wings. Hold them out and tilt to turn; raise or lower both to fly higher or lower. Go through golden rings and lines of stars; a big arrow points the way when the next one is off to the side. Rain clouds are only a splash. With your arms down the plane just flies straight. It gets used to how high you hold your arms, so tired arms are fine. Two players get a plane each. Grown-ups: the arrow keys nudge the plane for testing.
+- **Fox Flight** (key `A`): fly the fox's little plane anywhere over a 3D island, with your arms as the wings. Hold them out and tilt to turn; raise or lower both to climb or dive. Golden rings and stars always lead on from wherever the plane is, and a big arrow points to the next one, so there's no getting lost. **Thermals** (glowing yellow columns with birds in them) carry the plane up to the stars by the clouds; **rainstorms** push it down. The strip on the left shows how high you are. There's no crashing: the plane skims over the ground, and out at sea the wind turns it back. With your arms down it flies straight. Rounds are 90 seconds. Two players get a plane and half the screen each. Grown-ups: the arrow keys fly the plane for testing.
 - **Body check** (key `0`): the camera with a skeleton overlay, for setting up the room.
 
 On Mac/Linux run `python3 serve.py` instead.
@@ -175,6 +175,8 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/scenes/run.js`: Fox Run
 - `src/scenes/plane.js`: Fox Flight
 - `src/wings.js`: turns arm angles into steering for Fox Flight
+- `src/island.js`: the shape of the Fox Flight island, where its thermals and storms are, and how the plane flies
+- `src/flightworld.js`: draws the island and planes in 3D
 - `src/scenes/spell.js`: Spell It (word list at the top of the file)
 - `src/speech.js`: spoken prompts (browser text-to-speech)
 - `src/grab.js`: pick-up-and-carry for tiles (used by Numbers and Sounds)
@@ -187,6 +189,7 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/dogs.js`, `src/dog-worker.js`, `src/dogface.js`: find the dogs and their faces
 - `src/dogshow.js`: the silly dog tricks
 - `src/scenes/bodycheck.js`: skeleton view
+- `vendor/three/`: `three` 0.188.0 for the 3D in Fox Flight (MIT); only loaded when that game is opened
 - `vendor/mediapipe/`: `@mediapipe/tasks-vision` 1.3.0 (Apache 2.0)
 - `models/`: MediaPipe pose landmarker models (`lite`, `full` and `heavy`)
 - `models/dog_*`: dog finder and dog face models (see `models/DOG_MODELS.md`)
@@ -200,4 +203,4 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 4. ✅ Bubbles, two players, action photos
 5. ✅ Reach zone for the screen edges; Fox Run replaces Jump & Duck
 6. ✅ Bowling, balloon tennis, freeze dance
-7. ✅ Fox Flight: tilt your arms to fly a plane
+7. ✅ Fox Flight: tilt your arms to fly a plane, now over a full 3D island
