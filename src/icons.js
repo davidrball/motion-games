@@ -49,6 +49,8 @@ export const ICONS = {
   '🏠': (g) => { solid(g, 'M0,-0.75 L0.82,-0.05 L0.58,-0.05 L0.58,0.68 L-0.58,0.68 L-0.58,-0.05 L-0.82,-0.05 Z'); solid(g, 'M-0.17,0.68 L-0.17,0.2 L0.17,0.2 L0.17,0.68 Z', '#ffd23f'); },
   '⬅️': (g) => solid(g, arrow),
   '➡️': (g) => { g.scale(-1, 1); solid(g, arrow); },
+  '⬆️': (g) => { g.rotate(Math.PI / 2); solid(g, arrow); },
+  '⬇️': (g) => { g.rotate(-Math.PI / 2); solid(g, arrow); },
   '👤': (g) => person(g, 0, 1),
   '👥': (g) => { person(g, 0.36, 0.8, '#4cc9f0'); person(g, -0.32, 0.9); },
   '🎵': note,
