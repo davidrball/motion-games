@@ -87,6 +87,11 @@ export const sfx = {
   },
   /** Soft "boing" for a balloon bop; pitch climbs with the streak. */
   boing(n = 0) { const f = PENTATONIC[n % PENTATONIC.length] / 2; tone(f, { slideTo: f * 1.6, dur: 0.16, vol: 0.3, type: 'sine' }); },
+  /** A big hit; `level` 1 is strong, 2 is super. */
+  smash(level = 2) {
+    tone(190, { slideTo: 45, dur: 0.15 + level * 0.1, vol: 0.2 + level * 0.12 });
+    noise({ dur: 0.1 + level * 0.12, vol: 0.12 + level * 0.1, from: 900, to: 4000, q: 0.7 });
+  },
   freeze() { tone(1400, { slideTo: 2600, dur: 0.25, vol: 0.12, type: 'triangle' }); noise({ dur: 0.3, vol: 0.12, from: 6000, to: 9000, q: 2 }); },
 
   // Silly Dogs

@@ -4,6 +4,9 @@
 //    slice the watermelon, pop a bubble, or drag a letter to its place.
 // Touch screens work the same way.
 
+import { swingForce } from './swing.js';
+
+const BODY = 13;         // about how many stage units one "body size" is, to judge how hard a drag is
 const AWAKE_MS = 2000;   // the pointer hides after sitting still this long
 
 export class Mouse {
@@ -39,7 +42,7 @@ export class Mouse {
     const b = { x: this.x, y: this.y }, a = this.last || b;
     const speed = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(0.001, dt) / this.stage.unit;
     // It counts as player 1's hand, but its own one, so it can hold a letter while they hold another.
-    this.segment = { player: 0, side: 'mouse', a, b, speed };
+    this.segment = { player: 0, side: 'mouse', a, b, speed, force: swingForce(speed / BODY) };
     this.last = b;
   }
 

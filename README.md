@@ -25,8 +25,8 @@ nothing is uploaded) turns their body into the controller.
 - **Spell It** (key `5`): a picture (a cat, a bus, a frog...) with its word underneath in dashed outline letters. Letter tiles sit around the edges; rest a hand on one to pick it up, carry it to the matching outline and it snaps in. Wrong letters wiggle and go back. The game talks: it asks "Can you spell cat?", says each letter as you pick it up, and spells the word out loud at the end. Five words per round, 2 to 4 letters each. Grown-ups: **N** skips a word (also in Numbers and Sounds).
 - **Numbers** (key `6`): an addition problem shown with pictures to count ("2 fish + 1 fish = ?"). Carry the right number from the edges to the ? box; the pictures then bounce one by one while the game counts out loud. Five problems per round; sums start up to 5 and go up to 10.
 - **Sounds** (key `7`): a big letter and "What starts with B? Buh, buh." Picture cards sit around the edges; carry the one that starts with that sound to the letter. It says each picture's name when picked up, and explains wrong ones ("Cat starts with C. Try another one!"). Six per round.
-- **Bowling** (key `8`): stand where you want to aim (the ball follows you left and right), then swing an arm up fast to roll it. Bumpers are always on, the ball and pins are big, and there are five frames of two rolls. With two players you take turns, one frame each. Grown-ups: **T** rolls the ball for testing.
-- **Balloon** (key `9`): balloon tennis. A slow, floaty balloon drifts down; bop it back up with your hands (or your head!). Every bop counts, and every 10 in a row gets a cheer. If it touches the floor it just bounces and the streak starts again. Two players get two balloons.
+- **Bowling** (key `8`): stand where you want to aim (the ball follows you left and right), then swing an arm up fast to roll it. A harder swing rolls it faster and scatters more pins, and a really hard one sets the ball on fire; a gentle swing still works. Bumpers are always on, the ball and pins are big, and there are five frames of two rolls. With two players you take turns, one frame each. Grown-ups: **T** rolls the ball for testing (gentle, then strong, then super).
+- **Balloon** (key `9`): balloon tennis. A slow, floaty balloon drifts down; bop it back up with your hands (or your head!). Every bop counts, and every 10 in a row gets a cheer. A hard swat sends it zooming into the ceiling. If it touches the floor it just bounces and the streak starts again. Two players get two balloons.
 - **Freeze Dance** (key `Z`): music plays and you dance; when it stops, FREEZE! The game checks that you hold still for about three seconds, then gives a star (or a giggly "Wiggly!"). Six freezes per round, and with two players each of you is checked. If it's too strict or too easy, add `?still=1.5` (easier) or `?still=0.8` (stricter) to the URL; press **D** during the game to see everyone's wiggle number.
 - **Fox Flight** (key `A`): the fox flies a little plane over the woods and your arms are the wings. Hold them out and tilt to turn; raise or lower both to fly higher or lower. Go through golden rings and lines of stars; a big arrow points the way when the next one is off to the side. Rain clouds are only a splash. With your arms down the plane just flies straight. It gets used to how high you hold your arms, so tired arms are fine. Two players get a plane each. Grown-ups: the arrow keys nudge the plane for testing.
 - **Body check** (key `0`): the camera with a skeleton overlay, for setting up the room.
@@ -72,6 +72,10 @@ Hands are mapped relative to each player's own body, not straight from the camer
 ## Mouse
 
 Grown-ups can click any round button, on the menu or in a game, and it presses straight away with no holding. Move the mouse to see the pointer. Anywhere else, holding the mouse button down works like one more hand: slice the watermelon, pop a bubble, or drag a letter to its place. The code is in `src/mouse.js`.
+
+## Swing power
+
+Bowling and Balloon feel how hard you swing, and Fruit Splat and Goalie make a bigger splash for it. It's measured against the player's own body size, so a small player at the back of the room can hit as hard as a grown-up. Press **D** to see the fastest swing of the last two seconds. If "super" is too hard to reach, add `?swing=12` to the address; if it happens all the time, try `?swing=20` (normal is 16).
 
 ## Two players
 
@@ -152,6 +156,7 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/stage.js`: full-screen canvas that draws the mirrored camera and maps pose points to the screen
 - `src/main.js`: app shell (start screen, frame loop, keys, switching between games)
 - `src/hands.js`: hand trails, the body-relative reach zone, and the swipe segments games use for hit tests
+- `src/swing.js`: how hard a swing is, from gentle to full power
 - `src/audio.js`: synthesized sound effects (no audio files)
 - `src/coach.js`: "step back" / "move to the middle" prompts
 - `src/theme.js`: the game's name, font and outline color
