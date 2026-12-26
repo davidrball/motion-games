@@ -134,6 +134,7 @@ export class PoseTracker {
     this.resets = 0;           // times we made MediaPipe look for the player again
     this.lastResetMs = 0;      // how long the last reset stalled the game, in ms
     this._lastReset = -Infinity;
+    this._badRun = 0;          // frames in a row where a player was missing because of a rejected pose
   }
 
   /**
@@ -211,7 +212,17 @@ export class PoseTracker {
 
     // Match each detected person to the slot they were in last frame (nearest
     // shoulders), so player 1 stays player 1 even if the model lists them second.
-    const everyone = (result.landmarks || []).map((raw) => ({ raw, ...measure(raw) }));
+    // Impossible poses (torso sideways or upside down) are dropped before
+    // anything else sees them, so they can't move the lock-on anchors either.
+    const aspect = v.videoWidth / v.videoHeight;
+    const seen = (result.landmarks || []).map((raw) => ({ raw, ...measure(raw) }));
+    const everyone = seen.filter((d) => plausibleTorso(d.raw, aspect));
+    this.rejected += seen.length - everyone.length;
+    // Only re-detect when a player is missing because of it. Someone lying on
+    // the sofa in the background is rejected every frame, but shouldn't cause
+    // a reset as long as the players themselves are fine.
+    if (everyone.length < seen.length && everyone.length < this.maxPlayers) this._badRun++;
+    else this._badRun = 0;
     this.candidates = everyone.map((det) => ({ det, points: det.raw.map((p) => ({ x: 1 - p.x, y: p.y, visibility: p.visibility ?? 1 })) }));
     const dets = this.lock.select(everyone, this.maxPlayers, now);   // lock-on: only the players
     const used = new Set();
@@ -228,24 +239,15 @@ export class PoseTracker {
     dets.forEach((d, i) => {
       if (used.has(i)) return;
       let slot = this.slots.find((s) => !s.pose && !s.det);
-      if (!slot && this.slots.length < this.maxPlayers) { slot = { id: this.slots.length, lost: 0, bad: 0 }; this.slots.push(slot); }
+      if (!slot && this.slots.length < this.maxPlayers) { slot = { id: this.slots.length, lost: 0 }; this.slots.push(slot); }
       if (!slot) return;
       slot.det = d; slot.filters = Array.from({ length: 33 }, () => [new OneEuro(), new OneEuro()]);
     });
 
     const t = now / 1000;
-    const aspect = v.videoWidth / v.videoHeight;
-    let needReset = false;
     for (const slot of this.slots) {
-      if (slot.det && !plausibleTorso(slot.det.raw, aspect)) {
-        // Impossible pose: keep showing the last good one (briefly, via `lost`
-        // below) and keep it out of the smoothing filters.
-        this.rejected++;
-        if (++slot.bad >= BAD_FRAMES_BEFORE_RESET) needReset = true;
-        slot.det = null;
-      } else if (slot.det) {
-        slot.bad = 0;
-      }
+      // A player whose pose was rejected has no detection this frame: their last
+      // good pose stays on screen briefly, and nothing bad reaches the filters.
       if (!slot.det) {
         if (++slot.lost > 8) slot.pose = null;
         continue;
@@ -259,8 +261,8 @@ export class PoseTracker {
       slot.pose = { id: slot.id, points, time: now, hands: handPoints(points) };
       slot.det = null;
     }
-    if (needReset && now - this._lastReset > RESET_COOLDOWN_MS) {
-      for (const slot of this.slots) slot.bad = 0;
+    if (this._badRun >= BAD_FRAMES_BEFORE_RESET && now - this._lastReset > RESET_COOLDOWN_MS) {
+      this._badRun = 0;
       this.resetTracking();
     }
     this.poses = this.slots.filter((s) => s.pose).map((s) => s.pose);
