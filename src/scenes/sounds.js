@@ -3,6 +3,7 @@
 // that starts with that letter to the big letter. The game says each picture's
 // name when it's picked up, and explains when one doesn't fit.
 
+import { FONT } from '../theme.js';
 import { sfx } from '../audio.js';
 import { coach } from '../coach.js';
 import { say } from '../speech.js';
@@ -139,6 +140,7 @@ export class SoundGame {
     confetti(this.particles, this.stage);
     say('You found all the first sounds! Amazing!');
     this.photo = this.app.photos.pick(); this.photoSaved = false;
+    this.app.stickers.roundOver('sounds');
     this.app.photos.save(this.photo, 'sounds').then((f) => { this.photoSaved = !!f; });
     this.startBtn.reset(); this.startBtn.y = 0.72; this.startBtn.text = 'Touch to play again!';
   }
@@ -198,7 +200,7 @@ export class SoundGame {
     drawEmoji(ctx, t.emoji, t.x + shake, t.y - r * 0.12, r * 0.62);
     // The word, small, under the picture (nice for grown-ups and early readers).
     ctx.save();
-    ctx.font = `bold ${Math.round(r * 0.28)}px "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif`;
+    ctx.font = `bold ${Math.round(r * 0.28)}px ${FONT}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#2b1d6b';
     ctx.fillText(t.word, t.x + shake, t.y + r * 0.72);
     ctx.restore();

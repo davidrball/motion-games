@@ -9,17 +9,27 @@ import { Stage } from './stage.js';
 import { Hands } from './hands.js';
 import { PromptBox, coachState } from './coach.js';
 import { unlockAudio } from './audio.js';
+import { music, SCENE_SONGS } from './music.js';
 import { BodyCheck } from './scenes/bodycheck.js';
 import { FruitGame } from './scenes/fruit.js';
 import { GoalieGame } from './scenes/goalie.js';
+import { drawTitle } from './scenes/title.js';
 import { Menu } from './scenes/menu.js';
 import { BubbleGame } from './scenes/bubbles.js';
 import { RunGame } from './scenes/run.js';
 import { SpellGame } from './scenes/spell.js';
 import { NumberGame } from './scenes/numbers.js';
 import { SoundGame } from './scenes/sounds.js';
+import { BowlingGame } from './scenes/bowling.js';
+import { BalloonGame } from './scenes/balloon.js';
+import { FreezeGame } from './scenes/freeze.js';
+import { Credits } from './scenes/credits.js';
+import { StickerBook } from './scenes/stickerbook.js';
+import { Stickers } from './stickers.js';
+import { SetupScene } from './scenes/setup.js';
 import { PhotoBooth } from './photo.js';
-import { HoldButton } from './ui.js';
+import { DogShow } from './dogshow.js';
+import { HoldButton, label } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -41,12 +51,15 @@ const app = {
 app.hands = new Hands(app.stage);
 if (params.has('debug')) window.app = app;   // handy in the browser console
 app.photos = new PhotoBooth(app.stage);
+app.stickers = new Stickers();
+app.dogs = new DogShow(app);
 app.hands.reach = localStorage.getItem('reach') !== '0';
 
 app.setPlayers = async (n) => {
   app.settings.players = n;
   localStorage.setItem('players', String(n));
   if (app.tracker) await app.tracker.setPlayers(n);
+  app.setupSkipped = false;   // new players: do the setup box again
 };
 
 const SCENES = {
@@ -58,20 +71,49 @@ const SCENES = {
   spell: () => new SpellGame(app),
   numbers: () => new NumberGame(app),
   sounds: () => new SoundGame(app),
+  bowling: () => new BowlingGame(app),
+  balloon: () => new BalloonGame(app),
+  freeze: () => new FreezeGame(app),
   check: () => new BodyCheck(app),
+  credits: () => new Credits(app),
+  stickers: () => new StickerBook(app),
+  setup: () => new SetupScene(app),
 };
 const sceneCache = {};
 
 // Hold-to-quit button in the top-left corner of every game: back to the menu.
 // It needs a longer hold than other buttons so it doesn't fire by accident.
 const quitBtn = new HoldButton({ emoji: '🏠', text: 'Quit', x: 0.05, y: 0.1, r: 4.5, holdMs: 1800, color: '#ff5fa2', onSelect: () => setScene('menu') });
-app.setScene = (name) => setScene(name);
+app.setScene = (name, opts) => setScene(name, opts);
 
-function setScene(name) {
+// Games get the "step into the box" setup first, unless the players already
+// did it and are still in view (so it doesn't come back every game).
+const NO_SETUP = new Set(['menu', 'check', 'setup', 'credits', 'stickers']);
+const SETUP_MEMORY_MS = 20000;
+function needsSetup() {
+  const lock = app.tracker?.lock;
+  if (!lock?.enabled || app.setupSkipped) return false;
+  const now = performance.now();
+  for (let i = 0; i < app.settings.players; i++) {
+    const a = lock.anchors[i];
+    if (!a?.calib || now - a.seenAt > SETUP_MEMORY_MS) return true;
+  }
+  return false;
+}
+
+function setScene(name, { skipSetup = false } = {}) {
   if (!SCENES[name]) name = 'menu';
+  if (!skipSetup && !NO_SETUP.has(name) && needsSetup()) {
+    (sceneCache.setup ||= SCENES.setup()).next = name;
+    name = 'setup';
+  }
   app.scene?.exit?.();
   app.scene = sceneCache[name] ||= SCENES[name]();
   app.sceneName = name;
+  document.body.classList.toggle('at-menu', name === 'menu');
+  // Each screen has its own song; a scene can pick one with `music = 'name'` (or null for none).
+  music.scene = name;
+  music.play('music' in app.scene ? app.scene.music : (name in SCENE_SONGS ? SCENE_SONGS[name] : 'play'));
   app.scene.enter();
   quitBtn.reset();
   if (location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
@@ -79,15 +121,19 @@ function setScene(name) {
 
 // ---------------------------------------------------------------------------
 // Start-up: a button press is needed so the browser allows fullscreen + sound.
+const fontReady = document.fonts.load('600 40px Fredoka').catch(() => {});   // some icons are drawn with it
 async function start() {
   const btn = $('start-btn');
   if (btn.disabled) return;
   btn.disabled = true;
   unlockAudio();
   try {
+    await fontReady;
     $('start-msg').textContent = 'Waking up the camera…';
     if (!app.tracker) app.tracker = await PoseTracker.create({ model: app.settings.model });
-    if (app.settings.players === 2) await app.tracker.setPlayers(2);
+    app.tracker.lock.enabled = localStorage.getItem('lock') !== '0';
+    await app.tracker.setPlayers(app.settings.players);
+    app.hands.calibFor = (pose) => app.tracker.lock.calibFor(pose);
     const savedCam = localStorage.getItem('cameraId');
     try { await app.tracker.startCamera(savedCam || undefined); }
     catch (e) { if (savedCam) await app.tracker.startCamera(); else throw e; }   // saved camera unplugged
@@ -95,6 +141,7 @@ async function start() {
     $('start').classList.add('gone');
     goFullscreen();
     keepAwake();
+    if (localStorage.getItem('dogs') === '1') app.dogs.set(true);
     setScene(location.hash.slice(1) || 'menu');
   } catch (err) {
     console.error(err);
@@ -159,7 +206,7 @@ addEventListener('keydown', (e) => {
     return location.reload();
   }
   if (!started) return;
-  if (k === 'h' || k === 'escape') return setScene('menu');
+  if (k === 'h' || k === 'escape') return app.sceneName === 'menu' ? app.scene.open(null, { quiet: true }) : setScene('menu');
   if (k === '1') return setScene('fruit');
   if (k === '2') return setScene('goalie');
   if (k === '3') return setScene('bubbles');
@@ -167,9 +214,25 @@ addEventListener('keydown', (e) => {
   if (k === '5') return setScene('spell');
   if (k === '6') return setScene('numbers');
   if (k === '7') return setScene('sounds');
+  if (k === '8') return setScene('bowling');
+  if (k === '9') return setScene('balloon');
+  if (k === 'z') return setScene('freeze');
+  if (k === 'k') return setScene('stickers');
   if (k === 'b') { app.hands.reach = !app.hands.reach; localStorage.setItem('reach', app.hands.reach ? '1' : '0'); return; }
+  if (k === 'v') { app.musicNote = { text: `🎵 Music: ${music.cycleLevel()}`, until: performance.now() + 1500 }; return; }
+  if (k === 'g') return app.dogs.set(!app.dogs.on);
   if (k === 'p') return app.setPlayers(app.settings.players === 1 ? 2 : 1);
   if (k === '0') return setScene('check');
+  if (k === 'i') return setScene('credits');
+  if (k === 'c') {   // redo the setup box, then carry on where we were
+    if (app.tracker.lock.enabled) { app.setupSkipped = false; (sceneCache.setup ||= SCENES.setup()).next = NO_SETUP.has(app.sceneName) ? 'menu' : app.sceneName; setScene('setup', { skipSetup: true }); }
+    return;
+  }
+  if (k === 'l') {
+    const on = !app.tracker.lock.enabled;
+    localStorage.setItem('lock', on ? '1' : '0');
+    return app.tracker.setLock(on);
+  }
   if (k === 's' && app.sceneName === 'check') { app.settings.skeleton = !app.settings.skeleton; return; }
   app.scene?.onKey?.(k);
 });
@@ -189,6 +252,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastNow) / 1000);   // clamp so a hiccup doesn't teleport fruit
   lastNow = now;
   const { tracker, stage, scene } = app;
+  if (!$('start').classList.contains('gone')) return drawTitle(stage.ctx, stage, now);
   if (!tracker?.ready || !scene) return;
 
   const pose = tracker.update();
@@ -198,9 +262,13 @@ function frame(now) {
   const inGame = app.sceneName !== 'menu';
   scene.update(dt, now, pose);
   if (inGame && app.scene === scene) quitBtn.update(dt, app.hands, stage);
+  app.dogs.update(dt, now, tracker.video);
   stage.drawVideo(tracker.video);
   scene.draw(stage.ctx, now, pose);
+  app.dogs.draw(stage.ctx, now);   // silly dogs, over any game that shows the camera
   if (inGame) quitBtn.draw(stage.ctx, stage, now);
+  if (app.musicNote && now < app.musicNote.until) label(stage.ctx, stage, app.musicNote.text, stage.w / 2, stage.h * 0.08, 5, '#fff');
+  app.stickers.draw(stage.ctx, stage, now);   // "New sticker!" pop-up, over any screen
 
   $('debug').classList.toggle('hidden', !app.settings.debug);
   if (app.settings.debug) {
@@ -211,5 +279,7 @@ function frame(now) {
       ` · odd frames skipped ${tracker.rejected} · re-detects ${tracker.resets}` +
       (tracker.resets ? ` (last took ${tracker.lastResetMs.toFixed(0)} ms)` : '');
   }
+  if (app.settings.debug) $('debug-text').textContent += ` · lock-on ${tracker.lock.enabled ? `on (${tracker.candidates.length} people seen)` : 'off'} · silly dogs ${app.dogs.status}` +
+    (app.dogs.on ? ` (${app.dogs.spotter.dogs.length} found, ${app.dogs.spotter.ms.toFixed(0)} ms per look)` : '');
 }
 requestAnimationFrame(frame);

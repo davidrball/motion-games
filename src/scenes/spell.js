@@ -4,6 +4,7 @@
 // The game says the word, says each letter as you pick it up, and spells the
 // whole word out loud when it's done. Wrong letters just bounce home.
 
+import { FONT } from '../theme.js';
 import { sfx } from '../audio.js';
 import { coach } from '../coach.js';
 import { say, letterName } from '../speech.js';
@@ -201,6 +202,7 @@ export class SpellGame {
     say(`You spelled ${WORDS_PER_ROUND} words! Amazing!`);
     this.photo = this.app.photos.pick();
     this.photoSaved = false;
+    this.app.stickers.roundOver('spell');
     this.app.photos.save(this.photo, 'spell').then((f) => { this.photoSaved = !!f; });
     this.startBtn.reset(); this.startBtn.y = 0.72; this.startBtn.text = 'Touch to spell more!';
   }
@@ -227,7 +229,7 @@ export class SpellGame {
         ctx.fillStyle = s.filled ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.3)';
         roundRect(ctx, s.x - r, s.y - r, r * 2, r * 2, r * 0.3); ctx.fill();
         if (!s.filled) {
-          ctx.font = `bold ${Math.round(unit * TILE * 1.7)}px "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif`;
+          ctx.font = `bold ${Math.round(unit * TILE * 1.7)}px ${FONT}`;
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.setLineDash([unit * 1.2, unit * 0.9]); ctx.lineWidth = unit * 0.45; ctx.strokeStyle = 'rgba(40, 20, 90, 0.75)';
           ctx.strokeText(s.ch, s.x, s.y + unit * 0.5);
@@ -282,7 +284,7 @@ export class SpellGame {
     roundRect(ctx, -r, -r, r * 2, r * 2, r * 0.3); ctx.fill();
     ctx.shadowColor = 'transparent';
     ctx.lineWidth = unit * 0.5; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke();
-    ctx.font = `bold ${Math.round(r * 1.45)}px "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif`;
+    ctx.font = `bold ${Math.round(r * 1.45)}px ${FONT}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round'; ctx.lineWidth = r * 0.16; ctx.strokeStyle = 'rgba(30,10,70,0.9)';
     ctx.strokeText(t.ch, 0, r * 0.08);
