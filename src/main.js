@@ -38,13 +38,15 @@ import { drawHowTo, sayHowTo } from './howto.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
+// Pose models, fastest to most accurate. M steps through them; so does the D panel.
+const MODELS = ['lite', 'full', 'heavy'];
 
 const app = {
   stage: new Stage($('stage')),
   prompt: new PromptBox($('prompt')),
   tracker: null,
   settings: {
-    model: params.get('model') || localStorage.getItem('model') || 'full',
+    model: [params.get('model'), localStorage.getItem('model')].find((m) => MODELS.includes(m)) || 'full',
     skeleton: true,
     players: Number(localStorage.getItem('players')) === 2 ? 2 : 1,
     debug: params.has('debug'),
@@ -210,6 +212,15 @@ $('camera-select').addEventListener('change', async (e) => {
   localStorage.setItem('cameraId', e.target.value);
   await app.tracker.startCamera(e.target.value);
 });
+// Switching model reloads the page: it's simplest, and the choice is remembered.
+function setModel(model) {
+  localStorage.setItem('model', model);
+  const url = new URL(location.href);
+  url.searchParams.delete('model');   // otherwise ?model= would override the new choice
+  location.replace(url);
+}
+$('model-select').value = app.settings.model;
+$('model-select').addEventListener('change', (e) => setModel(e.target.value));
 $('start-btn').addEventListener('click', start);
 
 addEventListener('keydown', (e) => {
@@ -219,9 +230,7 @@ addEventListener('keydown', (e) => {
   if (k === 'f') return document.fullscreenElement ? document.exitFullscreen() : goFullscreen();
   if (k === 'd') { app.settings.debug = !app.settings.debug; return; }
   if (k === 'm') {
-    app.settings.model = app.settings.model === 'full' ? 'lite' : 'full';
-    localStorage.setItem('model', app.settings.model);
-    return location.reload();
+    return setModel(MODELS[(MODELS.indexOf(app.settings.model) + 1) % MODELS.length]);
   }
   if (!started) return;
   if (k === 'h' || k === 'escape') return app.sceneName === 'menu' ? app.scene.open(null, { quiet: true }) : setScene('menu');

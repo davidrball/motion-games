@@ -137,14 +137,14 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | F | Fullscreen on/off |
 | D | Info panel: tracking speed, model, camera picker |
 | S | Skeleton on/off (faint skeleton in Fruit Splat) |
-| M | Switch pose model between `full` (more accurate) and `lite` (faster) |
+| M | Switch pose model: `lite` (fastest), `full` (balanced, the default) or `heavy` (most accurate, slowest). The D panel has a menu for it too |
 
 Add `?debug` to the URL to open the info panel automatically, or `?round=30` to change the round length in seconds.
 
 ## Tips
 
 - **Light the player from the front.** A bright window behind them makes tracking jumpy.
-- Check the info panel: 25 to 30 fps tracking feels great. If it's below about 20, press **M** to try the `lite` model.
+- Check the info panel: 25 to 30 fps tracking feels great. If it's below about 20, press **M** to try the `lite` model. If tracking is jumpy and you have speed to spare, try `heavy`.
 - If the skeleton ever flips sideways, the game now skips those frames and makes the tracker look for the player again. The info panel counts the skipped frames and re-detects, and shows how long the last re-detect paused the game.
 - If the browser blocked the camera, click the camera icon in the address bar and allow it.
 
@@ -188,7 +188,7 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/dogshow.js`: the silly dog tricks
 - `src/scenes/bodycheck.js`: skeleton view
 - `vendor/mediapipe/`: `@mediapipe/tasks-vision` 1.3.0 (Apache 2.0)
-- `models/`: MediaPipe pose landmarker models (`full` and `lite`)
+- `models/`: MediaPipe pose landmarker models (`lite`, `full` and `heavy`)
 - `models/dog_*`: dog finder and dog face models (see `models/DOG_MODELS.md`)
 - `serve.py` / `play.bat`: tiny local server (the camera needs `localhost`); also saves photos to `photos/`
 
