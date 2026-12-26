@@ -4,10 +4,13 @@
 //   - duck  -> crouch under a low branch across the path
 //   - lean or step left/right -> dodge mushrooms and grab stars in the side lanes
 // Everything is announced early, misses are just a gentle "bonk", and there's
-// no way to lose. A small mirror picture of the camera sits in the corner.
+// no way to lose. Twice a round the raccoon runs ahead with a bag of stars,
+// dropping them as she goes: follow her, then catch her. A small mirror picture of the camera sits in the corner.
 
 import { sfx } from '../audio.js';
 import { coach } from '../coach.js';
+import { say } from '../speech.js';
+import { raccoonSays } from '../pranks.js';
 import { LM } from '../pose.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
@@ -20,6 +23,11 @@ const DUCK_THRESHOLD = 0.3;    // shoulders this far below normal = ducking
 const LEAN_FULL = 0.7;         // shoulder-centre shift (in shoulder widths) that moves the fox a whole lane
 const Z_FAR = 10, Z_PLAYER = 1;
 const LANE = 0.2;              // lane width at the player, as a fraction of screen width
+
+const CHASES = [0.3, 0.65];   // when the raccoon runs out, as fractions of the round
+const CHASE_Z = 3;            // how far ahead she runs
+const CHASE_STARS = 4;        // stars she drops before you catch up
+const CHASE_GAP = 1.7;        // seconds between them
 
 const KINDS = {
   log: { need: 'jump', cue: '⬆️ JUMP! ⬆️', color: '#8ac926', sound: 'jumpCue', cheers: ['Great jump!', 'Boing!', 'Up and over!'] },
@@ -49,6 +57,7 @@ export class RunGame {
     this.things = []; this.trees = []; this.particles = []; this.popups = [];
     this.score = 0; this.timeLeft = ROUND_SECONDS; this.nextAt = 0; this.lastTick = null; this.cue = null;
     this.photo = null; this.photoSaved = false; this.travel = 0; this.recent = [];
+    this.chase = null; this.chases = 0;
     for (let i = 0; i < 12; i++) this.trees.push(this.newTree(rand(Z_PLAYER, Z_FAR)));
     this.startBtn.reset(); this.startBtn.y = 0.45; this.startBtn.text = 'Touch the fox to start!';
   }
@@ -147,6 +156,60 @@ export class RunGame {
     this.things.push({ kind, lane, z: Z_FAR, speed: (Z_FAR - Z_PLAYER) / (3.4 - progress * 1.0), judged: new Map(), cued: false, seed: rand(0, 10) });
   }
 
+  // ---- the raccoon with the bag of stars ------------------------------------
+  updateChase(dt, now) {
+    if (this.state === 'play' && !this.chase && this.chases < CHASES.length && this.timeLeft > 12 && 1 - this.timeLeft / ROUND_SECONDS > CHASES[this.chases]
+      && !this.things.length) {   // wait for the path to clear first
+      this.chases++;
+      this.chase = { t: 0, z: CHASE_Z, lane: 2.4, to: 0, dropped: 0, dropIn: 1.6, mood: 'sly' };
+      sfx.jumpCue();
+      say('The raccoon took the stars! Follow her!');
+      this.cue = { text: 'Follow the raccoon!', color: '#ff9fc8', until: now + 1800 };
+    }
+    const c = this.chase;
+    if (!c) return;
+    c.t += dt;
+    c.lane += (c.to - c.lane) * Math.min(1, dt * 4);
+    if (c.away) {   // caught or got away: off the side she goes
+      if (Math.abs(c.lane) > 3) { this.chase = null; this.nextAt = now + 1200; }
+      return;
+    }
+    if (c.dropped < CHASE_STARS) {
+      c.dropIn -= dt;
+      if (c.dropIn < 0.7 && !c.moved) { c.moved = true; c.to = pick([-1, 0, 1].filter((l) => l !== c.to)); }
+      if (c.dropIn <= 0) {
+        c.dropped++; c.dropIn = CHASE_GAP; c.moved = false;
+        this.things.push({ kind: 'star', lane: c.to, z: CHASE_Z - 0.1, speed: 1.15, judged: new Map(), cued: false, seed: rand(0, 10) });
+        sfx.tick();
+      }
+      return;
+    }
+    // Out of puff: she slows down and the fox catches up.
+    if (c.z === CHASE_Z) { c.to = pick([-1, 0, 1]); c.mood = 'wow'; }
+    c.z -= dt * 0.75;
+    if (!c.called && c.z < 2.3) { c.called = true; this.cue = { text: 'Catch her!', color: '#ff9fc8', until: now + 1500 }; }
+    if (c.z < 1.25) {
+      const who = [...this.players.values()].find((pl) => this.laneOf(pl) === c.to);
+      c.away = true; c.mood = 'laugh'; c.to = (c.to || pick([-1, 1])) * 4;
+      if (who) {
+        this.success({ kind: 'star' }, who, now); this.score += 2;
+        confetti(this.particles, this.stage, 60);
+        raccoonSays('Hee hee! You caught me!');
+      } else { sfx.boing(3); raccoonSays('Hee hee! Too slow!'); }
+    }
+  }
+
+  drawChase(ctx, now) {
+    const c = this.chase, g = this.project(c.lane, c.z), { h } = this.stage;
+    // Drawn a bit bigger than life so she's easy to spot from across the room.
+    const tall = h * 0.42 * Math.pow(g.s, 0.8);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath(); ctx.ellipse(g.x, g.y, tall * 0.26, tall * 0.05, 0, 0, Math.PI * 2); ctx.fill();
+    const hop = Math.abs(Math.sin(now / 90)) * tall * 0.07;
+    drawRaccoon(ctx, g.x, g.y - hop, tall, { pose: 'wave', mood: c.mood, now, lean: Math.sin(now / 90) * 0.06 });
+    if (!c.away) drawEmoji(ctx, '⭐', g.x + tall * 0.45, g.y - hop - tall * 0.72, tall * 0.16, Math.sin(now / 200) * 0.2);
+  }
+
   // ---- update -------------------------------------------------------------
   update(dt, now, pose) {
     const { h, unit } = this.stage;
@@ -161,7 +224,9 @@ export class RunGame {
       const secs = Math.ceil(this.timeLeft);
       if (secs <= 5 && secs > 0 && secs !== this.lastTick) { this.lastTick = secs; sfx.tick(); }
       if (this.timeLeft <= 0) return this.finish();
-      if (now >= this.nextAt && this.timeLeft > 3.5) {
+      this.updateChase(dt, now);
+      const chaseDue = this.chases < CHASES.length && this.timeLeft > 12 && 1 - this.timeLeft / ROUND_SECONDS > CHASES[this.chases];
+      if (!this.chase && !chaseDue && now >= this.nextAt && this.timeLeft > 3.5) {
         this.spawn();
         const progress = 1 - this.timeLeft / ROUND_SECONDS;
         this.nextAt = now + (2600 - progress * 800) * rand(0.9, 1.15);
@@ -243,7 +308,7 @@ export class RunGame {
 
   finish() {
     this.state = 'done'; this.doneAt = performance.now();
-    this.things = []; this.cue = null;
+    this.things = []; this.cue = null; this.chase = null;
     this.newBest = this.score > this.best;
     if (this.newBest) { this.best = this.score; localStorage.setItem('run.best', String(this.best)); }
     this.startBtn.reset(); this.startBtn.y = 0.72; this.startBtn.text = 'Touch the fox to run again!';
@@ -263,6 +328,7 @@ export class RunGame {
     const items = [
       ...this.trees.map((t) => ({ z: t.z, draw: () => this.drawTree(ctx, t) })),
       ...this.things.map((o) => ({ z: o.z, draw: () => this.drawThing(ctx, o, now) })),
+      ...(this.chase ? [{ z: this.chase.z, draw: () => this.drawChase(ctx, now) }] : []),
     ].sort((a, b) => b.z - a.z);
     for (const it of items) if (it.z > Z_PLAYER) it.draw();
     let i = 0;

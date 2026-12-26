@@ -1,13 +1,16 @@
 // Balloon Tennis: keep a slow, floaty balloon up in the air by bopping it with
 // your hands (or your head!). Counts every bop and cheers every 10 in a row.
 // If it touches the floor it just bounces and the streak starts again; there's
-// no way to lose. With two players there are two balloons.
+// no way to lose. With two players there are two balloons. Twice a round the
+// raccoon grabs the string and dangles from it; a few bops shake her off.
 
 import { distToSegment } from '../hands.js';
 import { sfx } from '../audio.js';
 import { coach } from '../coach.js';
 import { LM } from '../pose.js';
 import { say } from '../speech.js';
+import { drawRaccoon } from '../cast.js';
+import { Tumble, raccoonSays, GIGGLES } from '../pranks.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
 import { registerStickers } from '../stickers.js';
@@ -27,6 +30,10 @@ const BALLOON_R = 8;        // stage units
 const HAND_RADIUS = 4.5;
 const GRAVITY = 16;         // stage units / s²: very floaty
 const MAX_FALL = 22;        // stage units / s: balloons can't fall fast
+const RIDES = [0.25, 0.6];  // when the raccoon grabs the string, as fractions of the round
+const RIDE_BOPS = 3;        // bops to shake her off
+const RIDE_SECONDS = 14;    // she lets go by herself after this
+const DANGLE = 38;          // from the balloon down to her feet, in stage units
 const COLORS = ['#ff5fa2', '#ffd23f', '#4cc9f0', '#8ac926', '#ff9f1c', '#9b5de5'];
 const CHEERS = ['Boing!', 'Bop!', 'Nice!', 'Up it goes!', 'Wheee!'];
 
@@ -51,6 +58,7 @@ export class BalloonGame {
     this.score = 0; this.streak = 0; this.bestStreak = 0;
     this.timeLeft = ROUND_SECONDS; this.lastTick = null;
     this.photo = null; this.photoSaved = false;
+    this.ride = null; this.rides = 0; this.tumble = null;
     this.startBtn.reset(); this.startBtn.y = 0.5; this.startBtn.text = 'Touch the balloon to start!';
   }
 
@@ -91,6 +99,8 @@ export class BalloonGame {
       if (this.timeLeft <= 0) return this.finish();
     }
 
+    this.updateRide(dt);
+
     // Things that can bop a balloon: hands (as swipes, so fast hands count) and heads.
     const segs = this.app.hands.segments();
     const heads = [];
@@ -115,6 +125,8 @@ export class BalloonGame {
       if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.7; }
       if (b.x > w - b.r) { b.x = w - b.r; b.vx = -Math.abs(b.vx) * 0.7; }
       if (b.y < b.r && b.vy < 0) { b.y = b.r; b.vy = Math.abs(b.vy) * 0.4; }
+      // With the raccoon hanging on, her feet touch down first and she kicks off again.
+      if (this.ride?.b === b && b.y > h - unit * DANGLE && b.vy > 0) { b.vy = -unit * 30; sfx.boing(1); }
       // Floor: a soft bounce, and the streak starts again.
       if (b.y > h - b.r * 0.9 && b.vy > 0) {
         b.y = h - b.r * 0.9; b.vy = -unit * 28; b.vx *= 0.5; b.squash = 1;
@@ -139,6 +151,38 @@ export class BalloonGame {
     this.popups = this.popups.filter((p) => p.life > 0);
   }
 
+  // ---- the raccoon on the string ----------------------------------------------
+  updateRide(dt) {
+    if (this.state === 'play' && !this.ride && this.rides < RIDES.length && 1 - this.timeLeft / ROUND_SECONDS > RIDES[this.rides]) {
+      this.rides++;
+      this.ride = { b: pick(this.balloons), t: 0, bops: 0 };
+      sfx.jumpCue();
+      say('Hey! The raccoon grabbed the balloon! Bop her off!');
+    }
+    if (this.ride) { this.ride.t += dt; if (this.ride.t > RIDE_SECONDS) this.shakeOff(); }
+    if (this.tumble && !this.tumble.update(dt)) this.tumble = null;
+  }
+
+  shakeOff() {
+    const { b } = this.ride, { w, unit } = this.stage;
+    this.ride = null;
+    this.tumble = new Tumble(this.stage, b.x, b.y + unit * 24, { dir: b.x > w / 2 ? -1 : 1, tall: 22 });
+    raccoonSays(pick(GIGGLES));
+    this.popup('Wheee!', b.x, Math.max(unit * 22, b.y - b.r * 2), '#ff9fc8', 8);
+  }
+
+  drawRide(ctx, now) {
+    if (this.tumble) this.tumble.draw(ctx, now);
+    if (!this.ride) return;
+    const { b, t } = this.ride, { h, unit } = this.stage;
+    // She leaps up from the floor, then swings under the balloon.
+    const k = Math.min(1, t / 0.5), feet = b.y + unit * DANGLE;
+    ctx.save();
+    ctx.translate(b.x, b.y); ctx.rotate(b.tilt * 0.6 + Math.sin(now / 330) * 0.12 * k);
+    drawRaccoon(ctx, 0, (feet + (h + unit * 25 - feet) * (1 - k)) - b.y, unit * 22, { pose: 'dangle', mood: b.squash > 0.1 ? 'laugh' : 'sly', now });
+    ctx.restore();
+  }
+
   /** A hand (or head) at `at`, moving by (dx, dy) this frame at `speed`, hits balloon `b`. */
   bop(b, at, dx, dy, speed, head = false) {
     const { unit } = this.stage;
@@ -156,6 +200,7 @@ export class BalloonGame {
     }
     if (this.state !== 'play') { sfx.boing(0); return; }
     this.score++; this.streak++;
+    if (this.ride?.b === b && ++this.ride.bops >= RIDE_BOPS) this.shakeOff();
     this.bestStreak = Math.max(this.bestStreak, this.streak);
     sfx.boing(this.streak);
     this.app.photos.snap();
@@ -170,6 +215,7 @@ export class BalloonGame {
 
   finish() {
     this.state = 'done'; this.doneAt = performance.now();
+    this.ride = null;
     this.newBest = this.score > this.best;
     if (this.newBest) { this.best = this.score; localStorage.setItem('balloon.best', String(this.best)); }
     this.app.stickers?.roundOver('balloon', { score: this.score, bestStreak: this.bestStreak });
@@ -187,6 +233,7 @@ export class BalloonGame {
     const { w, h, unit } = this.stage;
     tint(ctx, this.stage, 'rgba(60, 140, 220, 0.35)', 'rgba(120, 200, 120, 0.25)');
     if (this.showSkeleton) for (const p of this.app.poses) drawSkeleton(ctx, this.stage, p, { color: 'rgba(255,255,255,0.35)', width: 1 });
+    this.drawRide(ctx, now);
     if (this.state === 'play') for (const b of this.balloons) drawBalloon(ctx, b, unit, now);
     drawParticles(ctx, this.particles);
     if (this.state !== 'play' && (this.state === 'ready' || now - this.doneAt > 2500)) this.startBtn.draw(ctx, this.stage, now);

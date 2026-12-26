@@ -43,8 +43,9 @@ function arm(ctx, side, [hx, hy], fur, paw) {
   oval(ctx, hx, hy, 14, 14, paw, 5);
 }
 
-/** Where the paws are for each pose. */
+/** Where the paws are for each pose. A pose can also be the two positions themselves: [[x, y], [x, y]]. */
 function arms(pose, now) {
+  if (Array.isArray(pose)) return pose;
   const wag = Math.sin(now / 130);
   switch (pose) {
     case 'wave': return [[-90, -60], [150 + wag * 10, -208 + Math.abs(wag) * 6]];
@@ -52,6 +53,7 @@ function arms(pose, now) {
     case 'point': return [[-90, -60], [140 + wag * 6, -112]];
     case 'sneak': return [[-78, -128 + wag * 4], [78, -128 - wag * 4]];
     case 'giggle': return [[-60, -112 + wag * 6], [60, -112 - wag * 6]];
+    case 'dangle': return [[-9, -350], [9, -362]];   // hanging on to a string overhead
     default: return [[-90, -60], [90, -60]];
   }
 }
@@ -214,6 +216,9 @@ export function drawRaccoon(ctx, x, y, height, { pose = 'stand', mood = 'sly', n
   if (splat) shape(ctx, 'M-60,-268 q20,-46 62,-36 q50,-10 62,30 q-6,20 -20,6 q-8,34 -20,2 q-14,14 -26,-2 q-12,40 -24,0 q-22,22 -34,0Z', splat);
   ctx.restore();
 }
+
+/** One of the raccoon's paws on its own, for drawing on top of something she's holding. */
+export function drawPaw(ctx, x, y, r) { oval(ctx, x, y, r, r, MASK, r * 0.4); }
 
 export function star(ctx, x, y, r, fill, line = 0) {
   ctx.beginPath();

@@ -8,6 +8,7 @@ import { FONT } from '../theme.js';
 import { sfx } from '../audio.js';
 import { coach } from '../coach.js';
 import { say, letterName } from '../speech.js';
+import { TileThief } from '../pranks.js';
 import { drawResults } from '../photo.js';
 import { rand, pick, label, tint, drawEmoji, confetti, updateParticles, drawParticles, roundRect, HoldButton, PARTY_COLORS } from '../ui.js';
 
@@ -34,6 +35,7 @@ export class SpellGame {
     this.app = app;
     this.startBtn = new HoldButton({ emoji: '🔤', text: 'Touch to start spelling!', x: 0.5, y: 0.55, r: 10, color: '#4cc9f0', onSelect: () => this.startRound() });
     this.recentWords = [];
+    this.thief = new TileThief(app, 'letter');
   }
 
   get stage() { return this.app.stage; }
@@ -41,9 +43,9 @@ export class SpellGame {
   enter() {
     this.stage.videoAlpha = 0.6;
     this.state = 'ready';
+    this.thief.clear();
     this.tiles = []; this.slots = []; this.particles = []; this.popups = []; this.word = null;
     this.startBtn.reset(); this.startBtn.y = 0.55; this.startBtn.text = 'Touch to start spelling!';
-    say('Let\'s spell! Touch the letters button to start.');
   }
 
   exit() { window.speechSynthesis?.cancel(); }
@@ -92,6 +94,7 @@ export class SpellGame {
       ch, home: spots[i], x: spots[i].x, y: spots[i].y, color: TILE_COLORS[i % TILE_COLORS.length],
       heldBy: null, hoverMs: 0, placed: false, wiggle: 0,
     }));
+    this.thief.plan(this.done === 1 || this.done === 3);
     this.say(`Can you spell ${word.toLowerCase()}?`);
   }
 
@@ -118,6 +121,7 @@ export class SpellGame {
       const handKey = (s) => `${s.player}:${s.side}`;
       const handsNow = new Map(hands.map((s) => [handKey(s), s.b]));
       const reach = unit * TILE;
+      this.thief.update(dt, now, this.tiles);
 
       for (const t of this.tiles) {
         if (t.placed) continue;
@@ -133,6 +137,7 @@ export class SpellGame {
         } else {
           // Ease back home when not held.
           t.x += (t.home.x - t.x) * Math.min(1, dt * 6); t.y += (t.home.y - t.y) * Math.min(1, dt * 6);
+          if (t.stolen) continue;   // the raccoon has it
           // Pick up: a free hand resting on the tile.
           const busy = new Set(this.tiles.filter((o) => o.heldBy).map((o) => o.heldBy));
           const hand = hands.find((s) => !busy.has(handKey(s)) && Math.hypot(s.b.x - t.x, s.b.y - t.y) < reach + unit * 3);
@@ -177,6 +182,7 @@ export class SpellGame {
 
   wordComplete(now) {
     this.wordDoneAt = now;
+    this.thief.leave();
     this.app.photos.snap(now);
     sfx.cheer();
     const spelled = [...this.word].map(letterName).join(', ');
@@ -196,6 +202,7 @@ export class SpellGame {
 
   finish() {
     this.state = 'done'; this.doneAt = performance.now();
+    this.thief.clear();
     this.tiles = []; this.slots = []; this.word = null;
     sfx.fanfare();
     confetti(this.particles, this.stage);
@@ -240,7 +247,9 @@ export class SpellGame {
 
       // Tiles (held ones last, so they're on top).
       const order = [...this.tiles].sort((a, b) => (a.heldBy ? 1 : 0) - (b.heldBy ? 1 : 0));
+      this.thief.draw(ctx, now);
       for (const t of order) this.drawTile(ctx, t, now, done);
+      this.thief.drawFront(ctx, now);
     }
 
     drawParticles(ctx, this.particles);

@@ -1,9 +1,13 @@
 // Bubble Pop: a calm game. Bubbles float up from the bottom; pop them with any
 // part of your body: hands, head, elbows, knees or feet. Some bubbles have a
-// little creature inside that floats away when it's set free.
+// little creature inside that floats away when it's set free. Twice a round the
+// raccoon floats up in a giant one: three touches pop it into lots of little bubbles.
 
 import { distToSegment } from '../hands.js';
 import { sfx } from '../audio.js';
+import { say } from '../speech.js';
+import { drawRaccoon } from '../cast.js';
+import { Tumble, raccoonSays, GIGGLES } from '../pranks.js';
 import { coach } from '../coach.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
@@ -15,6 +19,8 @@ const HAND_RADIUS = 4;
 const BODY_RADIUS = 3;
 // Head, elbows, wrists/hands, knees, ankles/feet.
 const BODY_PARTS = [0, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 25, 26, 27, 28, 29, 30, 31, 32];
+const RIDES = [0.25, 0.6];   // when the raccoon's giant bubble comes, as fractions of the round
+const RIDE_TOUCHES = 3;
 const CRITTERS = ['🐠', '🐥', '🦋', '🐞', '🐢', '🐙', '🦆', '🐝', '🐸', '⭐'];
 
 export class BubbleGame {
@@ -36,6 +42,7 @@ export class BubbleGame {
     this.bubbles = []; this.freed = []; this.particles = []; this.popups = []; this.rings = [];
     this.score = 0; this.timeLeft = ROUND_SECONDS; this.spawnT = 0; this.lastTick = null;
     this.photo = null; this.photoSaved = false;
+    this.ride = null; this.rides = 0; this.tumble = null;
     if (state === 'ready') this.spawnStart(0.45, 'Pop the bubble to start!');
   }
 
@@ -94,13 +101,19 @@ export class BubbleGame {
     }
     this.bubbles = this.bubbles.filter((b) => b.start || b.y > -b.r * 2);
 
+    this.updateRide(dt, now);
+
     // Pop with hands (as swipes, so fast hands still count) or any body part.
     const segs = this.app.hands.segments();
     const parts = [];
     for (const p of this.app.poses) {
       for (const i of BODY_PARTS) if (p.points[i].visibility > 0.5) parts.push(this.stage.toScreen(p.points[i]));
     }
+    const r = this.ride;
+    if (r && now > r.safeUntil && (segs.some((s) => distToSegment(r.x, r.y, s.a, s.b) < r.r + unit * HAND_RADIUS)
+      || parts.some((p) => Math.hypot(p.x - r.x, p.y - r.y) < r.r))) this.touchRide(now);
     for (const b of this.bubbles) {
+      if (b.safeUntil > now) continue;
       const hitHand = segs.some((s) => distToSegment(b.x, b.y, s.a, s.b) < b.r + unit * HAND_RADIUS);
       const hitBody = !hitHand && !b.start && parts.some((p) => Math.hypot(p.x - b.x, p.y - b.y) < b.r + unit * BODY_RADIUS);
       if (hitHand || hitBody) this.pop(b, now);
@@ -114,6 +127,54 @@ export class BubbleGame {
     this.particles = updateParticles(this.particles, dt, h * 0.3);
     for (const p of this.popups) { p.y -= unit * 6 * dt; p.life -= dt; }
     this.popups = this.popups.filter((p) => p.life > 0);
+  }
+
+  // ---- the raccoon's giant bubble --------------------------------------------
+  updateRide(dt, now) {
+    const { w, h, unit } = this.stage;
+    if (this.state === 'play' && !this.ride && this.rides < RIDES.length && 1 - this.timeLeft / ROUND_SECONDS > RIDES[this.rides]) {
+      this.rides++;
+      const r = unit * 17;
+      this.ride = { x: w * pick([0.25, 0.75]), y: h + r, r, touches: 0, safeUntil: 0, wob: 0, hue: 320, seed: rand(0, 10) };
+      sfx.jumpCue();
+      say('Look! The raccoon is in a giant bubble! Pop it!');
+    }
+    const r = this.ride;
+    if (r) {
+      r.y -= unit * 11 * dt; r.x += Math.sin(now / 1100 + r.seed) * unit * 5 * dt;
+      r.wob = Math.max(0, r.wob - dt * 2);
+      if (r.y < -r.r * 1.5) this.ride = null;
+    }
+    if (this.tumble && !this.tumble.update(dt)) this.tumble = null;
+  }
+
+  touchRide(now) {
+    const r = this.ride, { w, unit } = this.stage;
+    r.touches++; r.wob = 1; r.safeUntil = now + 450;
+    sfx.boing(r.touches * 2);
+    if (r.touches < RIDE_TOUCHES) return;
+    this.ride = null;
+    this.tumble = new Tumble(this.stage, r.x, r.y, { dir: r.x > w / 2 ? -1 : 1, tall: 24 });
+    raccoonSays(pick(GIGGLES));
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      this.bubbles.push({ x: r.x + Math.cos(a) * r.r, y: r.y + Math.sin(a) * r.r, r: unit * rand(4.5, 6.5), vy: -unit * rand(3, 9),
+        seed: rand(0, 100), hue: rand(0, 360), critter: Math.random() < 0.5 ? pick(CRITTERS) : null, safeUntil: now + 500 });
+    }
+    this.pop(r, now);
+    this.popups.push({ text: 'Hee hee!', x: r.x, y: r.y - unit * 12, size: 8, life: 1.2 });
+  }
+
+  drawRide(ctx, now) {
+    if (this.tumble) this.tumble.draw(ctx, now);
+    const r = this.ride;
+    if (!r) return;
+    const { unit } = this.stage;
+    const squash = 1 + Math.sin(now / 40) * 0.08 * r.wob;
+    drawRaccoon(ctx, r.x, r.y + unit * 12, unit * 25, { pose: r.touches ? 'giggle' : 'wave', mood: r.wob > 0.2 ? 'laugh' : 'sly', now, lean: Math.sin(now / 600) * 0.12 });
+    ctx.save(); ctx.translate(r.x, r.y); ctx.scale(squash, 2 - squash);
+    drawBubble(ctx, { ...r, x: 0, y: 0 }, now);
+    ctx.restore();
   }
 
   pop(b, now) {
@@ -137,6 +198,7 @@ export class BubbleGame {
   finish() {
     this.state = 'done'; this.doneAt = performance.now();
     this.bubbles = this.bubbles.filter((b) => b.start);
+    this.ride = null;
     this.newBest = this.score > this.best;
     if (this.newBest) { this.best = this.score; localStorage.setItem('bubbles.best', String(this.best)); }
     sfx.fanfare();
@@ -157,6 +219,7 @@ export class BubbleGame {
       if (b.critter) drawEmoji(ctx, b.critter, b.x, b.y, b.r * 0.5, Math.sin(now / 400 + b.seed) * 0.2);
       if (b.start) label(ctx, this.stage, b.text, w / 2, this.state === 'done' ? b.y + b.r + unit * 5 : b.y - b.r - unit * 6, this.state === 'done' ? 5 : 6.5);
     }
+    this.drawRide(ctx, now);
     for (const r of this.rings) {
       ctx.save(); ctx.globalAlpha = r.life;
       ctx.strokeStyle = `hsl(${r.hue}, 90%, 85%)`; ctx.lineWidth = unit * 0.8 * r.life;

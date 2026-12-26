@@ -1,6 +1,7 @@
 // Bowling: stand where you want to aim, then swing an arm up fast to roll the
 // ball. Kid bowling rules: bumpers on (no gutter balls), big ball, big pins,
-// five frames of two rolls. No way to lose; every pin counts.
+// five frames of two rolls. No way to lose; every pin counts. In some frames the
+// raccoon dances in front of the pins: hit her and she tumbles into all of them.
 //
 // The lane is drawn in simple perspective. Ball and pins live in "lane space":
 // x runs across the lane (-1 left edge .. 1 right edge) and z runs down it
@@ -11,6 +12,8 @@ import { sfx } from '../audio.js';
 import { coach } from '../coach.js';
 import { LM } from '../pose.js';
 import { say } from '../speech.js';
+import { drawRaccoon } from '../cast.js';
+import { Tumble, raccoonSays } from '../pranks.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
 import { PLAYER_COLORS } from '../hands.js';
@@ -34,6 +37,8 @@ const BUMPER_X = 1.05;       // the ball bounces off the bumpers here
 const SWING_SPEED = 85;      // hand speed (stage units per second) that counts as a throw
 const CHAIN_CHANCE = 0.7;    // chance a flying pin knocks over a pin it touches
 const PERSPECTIVE = 2.6;     // how much the far end shrinks
+const RACCOON_FRAMES = new Set([2, 4]);   // first roll of these frames
+const RACCOON_Z = 0.7, RACCOON_R = 0.2;    // where she dances, and how wide she is
 const CHEERS = ['Nice roll!', 'Crash!', 'Boom!', 'Wow!', 'Super!'];
 
 // Standard 10-pin triangle, headpin nearest the bowler.
@@ -66,6 +71,7 @@ export class BowlingGame {
     this.particles = []; this.popups = [];
     this.photo = null; this.photoSaved = false;
     this.aimX = 0;
+    this.raccoon = null; this.tumble = null;
     this.setPins();
     this.startBtn.reset(); this.startBtn.y = 0.5; this.startBtn.text = 'Touch the pins to start!';
   }
@@ -120,6 +126,8 @@ export class BowlingGame {
       else if (this.phase === 'settle' && this.phaseT > 1.4) this.nextRoll();
     }
     this.updatePins(dt);
+    if (this.raccoon) { this.raccoon.t += dt; this.raccoon.x = Math.sin(this.raccoon.t * 0.8) * 0.55; }
+    if (this.tumble && !this.tumble.update(dt)) this.tumble = null;
 
     this.particles = updateParticles(this.particles, dt, h * 0.6);
     for (const p of this.popups) { p.y -= unit * 5 * dt; p.life -= dt; }
@@ -165,7 +173,10 @@ export class BowlingGame {
     b.spin += b.vz * dt * 12;
     // Bumpers: bounce back in, kid-bowling style.
     if (Math.abs(b.x) > BUMPER_X - BALL_R) { b.x = Math.sign(b.x) * (BUMPER_X - BALL_R); b.vx = -b.vx * 0.6; sfx.bonk(); }
+    const c = this.raccoon;
+    if (c && Math.hypot(c.x - b.x, (RACCOON_Z - b.z) * Z_SCALE) < BALL_R + RACCOON_R) this.bowlOver(c);
     for (const p of this.pins) {
+      if (!p.down && this.phaseT > p.toppleAt) this.knock(p, rand(-1, 1), 0.5, 2);
       if (p.down) continue;
       const dx = p.x - b.x, dz = (p.z - b.z) * Z_SCALE;
       const d = Math.hypot(dx, dz);
@@ -175,6 +186,16 @@ export class BowlingGame {
       this.phase = 'settle'; this.phaseT = 0;
       this.afterRoll();
     }
+  }
+
+  /** Direct hit: she tumbles away laughing and takes every pin with her. */
+  bowlOver(c) {
+    const s = this.project(c.x, RACCOON_Z);
+    this.raccoon = null;
+    this.tumble = new Tumble(this.stage, s.x, s.y - this.stage.unit * 9, { dir: c.x > 0 ? 1 : -1, tall: 20 });
+    for (const p of this.pins) p.toppleAt = this.phaseT + rand(0, 0.25);
+    sfx.boing(6); raccoonSays('Wheee!');
+    this.popup('Wheee!', s.x, s.y + this.stage.unit * 12, '#ff9fc8', 7);
   }
 
   knock(p, nx, nz, speed) {
@@ -213,6 +234,8 @@ export class BowlingGame {
   }
 
   afterRoll() {
+    for (const p of this.pins) if (p.toppleAt && !p.down) this.knock(p, rand(-1, 1), 0.5, 2);
+    this.raccoon = null;   // missed her: she slips away
     const down = this.pins.filter((p) => p.down && !p.counted);
     down.forEach((p) => { p.counted = true; });
     const n = down.length;
@@ -245,6 +268,10 @@ export class BowlingGame {
       this.setPins();
       if (this.turnPlayer !== null) this.popup(`Player ${this.turnPlayer + 1}'s turn!`, this.stage.w / 2, this.stage.h * 0.45, PLAYER_COLORS[this.turnPlayer].right, 9);
       else this.popup(`Frame ${this.frame}`, this.stage.w / 2, this.stage.h * 0.45, '#fff', 8);
+      if (RACCOON_FRAMES.has(this.frame)) {
+        this.raccoon = { x: 0, t: rand(0, 6) };
+        sfx.jumpCue(); say('The raccoon is in the way! Can you bowl her over?');
+      }
     }
     this.ball = { x: this.aimX, z: 0.03, vx: 0, vz: 0, spin: 0 };
     this.phase = 'aim'; this.phaseT = 0;
@@ -273,9 +300,11 @@ export class BowlingGame {
 
     // Far things first so near things cover them.
     const things = this.pins.filter((p) => !p.gone).map((p) => ({ z: p.z, draw: () => this.drawPin(ctx, p) }));
+    if (this.raccoon) things.push({ z: RACCOON_Z, draw: () => this.drawDancer(ctx, now) });
     if (this.state === 'play') things.push({ z: this.ball.z, draw: () => this.drawBall(ctx, now) });
     things.sort((a, b) => b.z - a.z).forEach((t) => t.draw());
 
+    if (this.tumble) this.tumble.draw(ctx, now);
     if (this.state === 'play' && this.phase === 'aim') this.drawAim(ctx, now);
     drawParticles(ctx, this.particles);
     if (this.state !== 'play' && (this.state === 'ready' || now - this.doneAt > 2500)) this.startBtn.draw(ctx, this.stage, now);
@@ -322,6 +351,13 @@ export class BowlingGame {
     ctx.strokeStyle = 'rgba(200, 30, 60, 0.8)'; ctx.lineWidth = unit * 0.6;
     ctx.beginPath(); ctx.moveTo(f1.x, f1.y); ctx.lineTo(f2.x, f2.y); ctx.stroke();
     ctx.restore();
+  }
+
+  drawDancer(ctx, now) {
+    const { unit } = this.stage;
+    const s = this.project(this.raccoon.x, RACCOON_Z);
+    const rolling = this.phase === 'rolling';
+    drawRaccoon(ctx, s.x, s.y - Math.abs(Math.sin(now / 200)) * unit * 2, unit * 20, { pose: rolling ? 'giggle' : 'cheer', mood: rolling ? 'wow' : 'sly', now, lean: Math.sin(now / 200) * 0.12 });
   }
 
   drawPin(ctx, p) {

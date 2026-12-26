@@ -6,6 +6,7 @@
 import { sfx } from '../audio.js';
 import { coach } from '../coach.js';
 import { say } from '../speech.js';
+import { TileThief } from '../pranks.js';
 import { drawResults } from '../photo.js';
 import { makeTile, updateTiles, edgeSpots, drawOrder, tileScale } from '../grab.js';
 import { rand, pick, label, tint, drawEmoji, confetti, updateParticles, drawParticles, roundRect, HoldButton, PARTY_COLORS } from '../ui.js';
@@ -20,6 +21,7 @@ export class NumberGame {
   constructor(app) {
     this.app = app;
     this.startBtn = new HoldButton({ emoji: '🔢', text: 'Touch to start!', x: 0.5, y: 0.6, r: 10, color: '#8ac926', onSelect: () => this.startRound() });
+    this.thief = new TileThief(app, 'number');
   }
 
   get stage() { return this.app.stage; }
@@ -27,9 +29,9 @@ export class NumberGame {
   enter() {
     this.stage.videoAlpha = 0.6;
     this.state = 'ready';
+    this.thief.clear();
     this.tiles = []; this.particles = []; this.problem = null;
     this.startBtn.reset(); this.startBtn.y = 0.6; this.startBtn.text = 'Touch to start!';
-    say("Let's count and add!");
   }
 
   exit() { window.speechSynthesis?.cancel(); }
@@ -61,6 +63,7 @@ export class NumberGame {
     const nums = [...choices].sort(() => Math.random() - 0.5);
     const spots = edgeSpots(this.stage, nums.length, rand);
     this.tiles = nums.map((n, i) => makeTile({ n, home: spots[i], color: TILE_COLORS[i % TILE_COLORS.length] }));
+    this.thief.plan(this.done === 1 || this.done === 3);
     say(`What is ${NAMES[a]} plus ${NAMES[b]}?`);
   }
 
@@ -86,6 +89,7 @@ export class NumberGame {
     if (this.state !== 'play') this.startBtn.update(dt, this.app.hands, this.stage);
 
     if (this.state === 'play') {
+      this.thief.update(dt, now, this.tiles);
       if (this.solvedAt === null) {
         updateTiles(this.tiles, this.app.hands, dt, now, {
           radius: unit * TILE,
@@ -108,6 +112,7 @@ export class NumberGame {
   }
 
   solved(now) {
+    this.thief.leave();
     const { a, b, sum } = this.problem;
     this.solvedAt = now;
     this.app.photos.snap(now);
@@ -127,6 +132,7 @@ export class NumberGame {
 
   finish() {
     this.state = 'done'; this.doneAt = performance.now();
+    this.thief.clear();
     this.tiles = []; this.problem = null;
     sfx.fanfare();
     confetti(this.particles, this.stage);
@@ -171,7 +177,9 @@ export class NumberGame {
       ctx.restore();
       if (this.solvedAt === null) label(ctx, this.stage, '?', bx.x, bx.y + unit * 0.5, 10, 'rgba(40,20,90,0.6)');
 
+      this.thief.draw(ctx, now);
       for (const t of drawOrder(this.tiles)) this.drawTile(ctx, t, now);
+      this.thief.drawFront(ctx, now);
     }
 
     drawParticles(ctx, this.particles);

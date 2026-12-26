@@ -30,6 +30,8 @@ import { SetupScene } from './scenes/setup.js';
 import { PhotoBooth } from './photo.js';
 import { DogShow } from './dogshow.js';
 import { HoldButton, label } from './ui.js';
+import { Wipe } from './wipe.js';
+import { drawHowTo, sayHowTo } from './howto.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -101,7 +103,16 @@ function needsSetup() {
   return false;
 }
 
-function setScene(name, { skipSetup = false } = {}) {
+const wipe = new Wipe();
+let howToAt = 0;   // when the current screen came into view
+let howToSaid = true;
+
+/** Change screen, with a wipe. `covered` starts from a dark screen (nothing to close over). */
+function setScene(name, { skipSetup = false, covered = false } = {}) {
+  wipe.start(() => showScene(name, skipSetup), performance.now(), { covered });
+}
+
+function showScene(name, skipSetup) {
   if (!SCENES[name]) name = 'menu';
   if (!skipSetup && !NO_SETUP.has(name) && needsSetup()) {
     (sceneCache.setup ||= SCENES.setup()).next = name;
@@ -110,12 +121,14 @@ function setScene(name, { skipSetup = false } = {}) {
   app.scene?.exit?.();
   app.scene = sceneCache[name] ||= SCENES[name]();
   app.sceneName = name;
-  document.body.classList.toggle('at-menu', name === 'menu');
+  document.body.dataset.scene = name;
+  if (name === 'menu') window.speechSynthesis?.cancel();   // don't carry on explaining a game we've left
   // Each screen has its own song; a scene can pick one with `music = 'name'` (or null for none).
   music.scene = name;
   music.play('music' in app.scene ? app.scene.music : (name in SCENE_SONGS ? SCENE_SONGS[name] : 'play'));
   app.scene.enter();
   quitBtn.reset();
+  howToAt = performance.now() + 250; howToSaid = false;
   if (location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
 }
 
@@ -142,7 +155,7 @@ async function start() {
     goFullscreen();
     keepAwake();
     if (localStorage.getItem('dogs') === '1') app.dogs.set(true);
-    setScene(location.hash.slice(1) || 'menu');
+    setScene(location.hash.slice(1) || 'menu', { covered: true });
   } catch (err) {
     console.error(err);
     $('start-msg').innerHTML = friendlyError(err);
@@ -251,6 +264,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - lastNow) / 1000);   // clamp so a hiccup doesn't teleport fruit
   lastNow = now;
+  wipe.update(now);
+  document.body.classList.toggle('wiping', wipe.busy);
   const { tracker, stage, scene } = app;
   if (!$('start').classList.contains('gone')) return drawTitle(stage.ctx, stage, now);
   if (!tracker?.ready || !scene) return;
@@ -260,15 +275,19 @@ function frame(now) {
   coachState.players = tracker.poses.length;
   app.hands.update(tracker.poses, now);
   const inGame = app.sceneName !== 'menu';
-  scene.update(dt, now, pose);
-  if (inGame && app.scene === scene) quitBtn.update(dt, app.hands, stage);
+  // While the screen is closing, the old one stands still.
+  if (!wipe.closing) scene.update(dt, now, pose);
+  if (inGame && !wipe.closing) quitBtn.update(dt, app.hands, stage);
   app.dogs.update(dt, now, tracker.video);
   stage.drawVideo(tracker.video);
   scene.draw(stage.ctx, now, pose);
+  drawHowTo(stage.ctx, app, now, howToAt);
+  if (!howToSaid && !wipe.busy) { howToSaid = true; sayHowTo(app); }
   app.dogs.draw(stage.ctx, now);   // silly dogs, over any game that shows the camera
   if (inGame) quitBtn.draw(stage.ctx, stage, now);
   if (app.musicNote && now < app.musicNote.until) label(stage.ctx, stage, app.musicNote.text, stage.w / 2, stage.h * 0.08, 5, '#fff');
   app.stickers.draw(stage.ctx, stage, now);   // "New sticker!" pop-up, over any screen
+  wipe.draw(stage.ctx, stage, now);
 
   $('debug').classList.toggle('hidden', !app.settings.debug);
   if (app.settings.debug) {

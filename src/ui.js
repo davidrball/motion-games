@@ -114,7 +114,7 @@ export function drawParticles(ctx, list) {
 export class HoldButton {
   constructor({ emoji, text = '', x, y, r = 11, holdMs = 1100, color = '#ffd23f', onSelect, repeat = false }) {
     Object.assign(this, { emoji, text, x, y, r, holdMs, color, onSelect, repeat });
-    this.progress = 0; this.hover = false; this.fired = false;
+    this.progress = 0; this.hover = false; this.fired = false; this.shownAt = 0;
   }
 
   /** x, y are fractions of the screen; r is in stage units. */
@@ -124,18 +124,24 @@ export class HoldButton {
     const c = this.center(stage);
     const reach = stage.unit * 3;   // a little forgiveness around the edge
     this.hover = hands.segments().some((s) => Math.hypot(s.b.x - c.x, s.b.y - c.y) < c.r + reach);
-    if (this.fired) { if (this.repeat && !this.hover) this.reset(); return; }
+    if (this.fired) { if (this.repeat && !this.hover) { this.progress = 0; this.fired = false; } return; }
     const was = this.progress;
     this.progress = this.hover ? Math.min(1, this.progress + (dt * 1000) / this.holdMs) : Math.max(0, this.progress - dt * 2);
     if (this.hover && was === 0) sfx.tick();
     if (this.progress >= 1) { this.fired = true; sfx.cheer(); this.onSelect?.(); }
   }
 
-  reset() { this.progress = 0; this.fired = false; }
+  /** Ready to be pressed again; it pops in as if new. */
+  reset() { this.progress = 0; this.fired = false; this.shownAt = 0; }
 
   draw(ctx, stage, now) {
     const { x, y, r } = this.center(stage);
     const u = stage.unit;
+    // Pop in, one after another from left to right.
+    this.shownAt ||= now + this.x * 180;
+    const k = Math.min(1, Math.max(0, (now - this.shownAt) / 280)), pop = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
+    if (pop <= 0) return;
+    ctx.save(); ctx.translate(x, y); ctx.scale(pop, pop); ctx.translate(-x, -y);
     const bob = this.hover ? 1.08 : 1 + Math.sin(now / 600 + this.x * 10) * 0.03;
     ctx.save();
     // A solid coloured disc with a white rim, a dark edge underneath and a soft shine.
@@ -152,5 +158,6 @@ export class HoldButton {
     ctx.restore();
     drawEmoji(ctx, this.emoji, x, y, r * 0.72 * bob);
     if (this.text) label(ctx, stage, this.text, x, y + r + u * 5, Math.max(4, this.r * 0.42));
+    ctx.restore();
   }
 }
