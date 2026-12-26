@@ -15,7 +15,7 @@ import { LM } from '../pose.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
 import { FOX_COLORS, drawFoxBack, drawRaccoon } from '../cast.js';
-import { rand, pick, label, drawEmoji, drawTimer, confetti, updateParticles, drawParticles, HoldButton, PARTY_COLORS } from '../ui.js';
+import { rand, pick, label, drawEmoji, drawTimer, confetti, updateParticles, drawParticles, HoldButton, PARTY_COLORS, scoreX, SCORE_Y } from '../ui.js';
 
 const ROUND_SECONDS = Number(new URLSearchParams(location.search).get('round')) || 60;
 const JUMP_THRESHOLD = 0.15;   // hips this far above normal (fraction of torso length) = jumping
@@ -352,7 +352,7 @@ export class RunGame {
       ctx.restore();
     }
     if (this.state === 'play') {
-      label(ctx, this.stage, `⭐ ${this.score}`, unit * 21, unit * 9, 8, '#fff', 'left');
+      label(ctx, this.stage, `⭐ ${this.score}`, scoreX(this.stage), unit * SCORE_Y, 8, '#fff', 'left');
       drawTimer(ctx, this.stage, this.timeLeft, ROUND_SECONDS);
     }
     if (this.state === 'done') {

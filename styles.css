@@ -9,6 +9,7 @@ html, body {
   cursor: none;
 }
 body.show-cursor { cursor: default; }
+body.show-cursor.on-button { cursor: pointer; }
 canvas#stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
 
 .overlay {

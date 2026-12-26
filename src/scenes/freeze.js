@@ -18,7 +18,7 @@ import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
 import { PLAYER_COLORS } from '../hands.js';
 import { registerStickers } from '../stickers.js';
-import { rand, pick, label, drawEmoji, confetti, updateParticles, drawParticles, HoldButton, roundRect, PARTY_COLORS } from '../ui.js';
+import { rand, pick, label, drawEmoji, confetti, updateParticles, drawParticles, HoldButton, roundRect, PARTY_COLORS, scoreX, SCORE_Y } from '../ui.js';
 
 registerStickers('freeze', { emoji: '💃', name: 'Freeze Dance', stickers: [
   { id: 'freeze-play', emoji: '💃', rounds: 1, hint: 'Play a round' },
@@ -387,7 +387,7 @@ export class FreezeGame {
   drawHud(ctx, now) {
     const { w, h, unit } = this.stage;
     if (this.state === 'play') {
-      label(ctx, this.stage, `⭐ ${this.score}`, unit * 21, unit * 9, 8, '#fff', 'left');
+      label(ctx, this.stage, `⭐ ${this.score}`, scoreX(this.stage), unit * SCORE_Y, 8, '#fff', 'left');
       // One snowflake per freeze in the round, filled in as they happen.
       for (let i = 0; i < FREEZES; i++) {
         ctx.save(); ctx.globalAlpha = i < this.freezeN ? 1 : 0.3;

@@ -7,6 +7,7 @@
 import { PoseTracker } from './pose.js';
 import { Stage } from './stage.js';
 import { Hands } from './hands.js';
+import { Mouse } from './mouse.js';
 import { PromptBox, coachState } from './coach.js';
 import { unlockAudio } from './audio.js';
 import { music, SCENE_SONGS } from './music.js';
@@ -29,7 +30,7 @@ import { Stickers } from './stickers.js';
 import { SetupScene } from './scenes/setup.js';
 import { PhotoBooth } from './photo.js';
 import { DogShow } from './dogshow.js';
-import { HoldButton, label } from './ui.js';
+import { HoldButton, label, CORNER } from './ui.js';
 import { Wipe } from './wipe.js';
 import { drawHowTo, sayHowTo } from './howto.js';
 
@@ -51,6 +52,7 @@ const app = {
   pose: null,
 };
 app.hands = new Hands(app.stage);
+app.mouse = app.hands.mouse = new Mouse(app.stage);
 if (params.has('debug')) window.app = app;   // handy in the browser console
 app.photos = new PhotoBooth(app.stage);
 app.stickers = new Stickers();
@@ -85,7 +87,7 @@ const sceneCache = {};
 
 // Hold-to-quit button in the top-left corner of every game: back to the menu.
 // It needs a longer hold than other buttons so it doesn't fire by accident.
-const quitBtn = new HoldButton({ emoji: '🏠', text: 'Quit', x: 0.05, y: 0.1, r: 4.5, holdMs: 1800, color: '#ff5fa2', onSelect: () => setScene('menu') });
+const quitBtn = new HoldButton({ emoji: '🏠', text: 'Quit', ...CORNER, holdMs: 1800, onSelect: () => setScene('menu') });
 app.setScene = (name, opts) => setScene(name, opts);
 
 // Games get the "step into the box" setup first, unless the players already
@@ -251,12 +253,10 @@ addEventListener('keydown', (e) => {
 });
 
 // Show the mouse pointer while it is moving (for the parent), hide it otherwise.
-let cursorTimer;
-addEventListener('mousemove', () => {
-  document.body.classList.add('show-cursor');
-  clearTimeout(cursorTimer);
-  cursorTimer = setTimeout(() => document.body.classList.remove('show-cursor'), 2000);
-});
+function updateCursor() {
+  document.body.classList.toggle('show-cursor', app.mouse.awake);
+  document.body.classList.toggle('on-button', app.mouse.over);
+}
 
 // ---------------------------------------------------------------------------
 let lastNow = performance.now();
@@ -266,7 +266,9 @@ function frame(now) {
   lastNow = now;
   wipe.update(now);
   document.body.classList.toggle('wiping', wipe.busy);
-  const { tracker, stage, scene } = app;
+  const { tracker, stage, scene, mouse } = app;
+  updateCursor();   // from the last frame's buttons
+  mouse.beginFrame(dt);
   if (!$('start').classList.contains('gone')) return drawTitle(stage.ctx, stage, now);
   if (!tracker?.ready || !scene) return;
 
@@ -278,6 +280,7 @@ function frame(now) {
   // While the screen is closing, the old one stands still.
   if (!wipe.closing) scene.update(dt, now, pose);
   if (inGame && !wipe.closing) quitBtn.update(dt, app.hands, stage);
+  mouse.endFrame();
   app.dogs.update(dt, now, tracker.video);
   stage.drawVideo(tracker.video);
   scene.draw(stage.ctx, now, pose);

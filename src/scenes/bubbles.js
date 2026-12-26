@@ -11,7 +11,7 @@ import { Tumble, raccoonSays, GIGGLES } from '../pranks.js';
 import { coach } from '../coach.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
-import { rand, pick, label, tint, drawEmoji, drawTimer, confetti, updateParticles, drawParticles, HoldButton } from '../ui.js';
+import { rand, pick, label, tint, drawEmoji, drawTimer, confetti, updateParticles, drawParticles, HoldButton, scoreX, SCORE_Y } from '../ui.js';
 
 const ROUND_SECONDS = Number(new URLSearchParams(location.search).get('round')) || 60;
 const MAX_BUBBLES = 11;
@@ -240,8 +240,8 @@ export class BubbleGame {
     }
 
     if (this.state === 'play') {
-      drawBubble(ctx, { x: unit * 25, y: unit * 9, r: unit * 4, hue: (now / 20) % 360, seed: 0 }, now);
-      label(ctx, this.stage, String(this.score), unit * 31, unit * 9, 8, '#fff', 'left');
+      drawBubble(ctx, { x: scoreX(this.stage) + unit * 4, y: unit * SCORE_Y, r: unit * 4, hue: (now / 20) % 360, seed: 0 }, now);
+      label(ctx, this.stage, String(this.score), scoreX(this.stage) + unit * 10, unit * SCORE_Y, 8, '#fff', 'left');
       drawTimer(ctx, this.stage, this.timeLeft, ROUND_SECONDS);
     }
     if (this.state === 'done') {

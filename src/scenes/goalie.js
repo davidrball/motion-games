@@ -14,7 +14,7 @@ import { coach } from '../coach.js';
 import { LM } from '../pose.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
-import { rand, pick, label, tint, drawEmoji, drawTimer, confetti, updateParticles, drawParticles, HoldButton, PARTY_COLORS } from '../ui.js';
+import { rand, pick, label, tint, drawEmoji, drawTimer, confetti, updateParticles, drawParticles, HoldButton, PARTY_COLORS, scoreX, SCORE_Y } from '../ui.js';
 
 const ROUND_SECONDS = Number(new URLSearchParams(location.search).get('round')) || 60;
 const BALL_RADIUS = 9;        // stage units when it arrives
@@ -315,7 +315,7 @@ export class GoalieGame {
   drawHud(ctx) {
     const { w, h, unit } = this.stage;
     if (this.state === 'play') {
-      label(ctx, this.stage, `🧤 ${this.score}`, unit * 21, unit * 9, 8, '#fff', 'left');
+      label(ctx, this.stage, `🧤 ${this.score}`, scoreX(this.stage), unit * SCORE_Y, 8, '#fff', 'left');
       drawTimer(ctx, this.stage, this.timeLeft, ROUND_SECONDS);
     }
     if (this.state === 'done') {

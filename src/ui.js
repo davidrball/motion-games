@@ -106,15 +106,29 @@ export function drawParticles(ctx, list) {
   ctx.globalAlpha = 1;
 }
 
+// The top-left button (Back on the menu, Quit in a game) is always in the same
+// spot: in from the very corner, so a small child can reach it.
+export const CORNER = { x: 0.08, y: 0.19, r: 7.5, corner: 'left', fresh: true, color: '#ff5fa2' };
+/** Where scores start, just right of the corner button. */
+export const scoreX = (stage) => stage.w * CORNER.x + stage.unit * (CORNER.r + 3.5);
+export const SCORE_Y = 11;   // stage units: clear of the time bar
+
 /**
- * A big round button you "press" by holding a hand over it. A ring fills up
- * while a hand is inside; when it's full the button fires. Kids can't
- * accidentally trigger it with a quick swipe.
+ * A big round button you "press" by holding a hand over it, or by clicking it
+ * with the mouse. A ring fills up while a hand is inside; when it's full the
+ * button fires. Kids can't accidentally trigger it with a quick swipe.
+ *   repeat: can be pressed again and again
+ *   corner: 'left' or 'right' for a button near a top corner: a hand anywhere
+ *           between it and the corner counts too, so reaching too far still works
+ *   fresh:  a hand that was already there when the button appeared doesn't
+ *           count until it has moved away once
  */
 export class HoldButton {
-  constructor({ emoji, text = '', x, y, r = 11, holdMs = 1100, color = '#ffd23f', onSelect, repeat = false }) {
-    Object.assign(this, { emoji, text, x, y, r, holdMs, color, onSelect, repeat });
-    this.progress = 0; this.hover = false; this.fired = false; this.shownAt = 0;
+  constructor({ emoji, text = '', x, y, r = 11, holdMs = 1100, color = '#ffd23f', onSelect, repeat = false, corner = null, fresh = false }) {
+    Object.assign(this, { emoji, text, x, y, r, holdMs, color, onSelect, repeat, corner, fresh });
+    this.progress = 0; this.hover = false; this.shownAt = 0;
+    this.pointed = false;   // the mouse is on it
+    this.reset();
   }
 
   /** x, y are fractions of the screen; r is in stage units. */
@@ -123,16 +137,37 @@ export class HoldButton {
   update(dt, hands, stage) {
     const c = this.center(stage);
     const reach = stage.unit * 3;   // a little forgiveness around the edge
-    this.hover = hands.segments().some((s) => Math.hypot(s.b.x - c.x, s.b.y - c.y) < c.r + reach);
+    if (this.click(hands.mouse, c)) return;
+    this.hover = hands.handSegments().some((s) => {
+      let dx = s.b.x - c.x, dy = s.b.y - c.y;
+      if (this.corner) { dy = Math.max(0, dy); dx = this.corner === 'left' ? Math.max(0, dx) : Math.min(0, dx); }
+      return Math.hypot(dx, dy) < c.r + reach;
+    });
+    if (!this.hover) this.armed = true;
+    if (!this.armed) this.hover = false;
     if (this.fired) { if (this.repeat && !this.hover) { this.progress = 0; this.fired = false; } return; }
     const was = this.progress;
     this.progress = this.hover ? Math.min(1, this.progress + (dt * 1000) / this.holdMs) : Math.max(0, this.progress - dt * 2);
     if (this.hover && was === 0) sfx.tick();
-    if (this.progress >= 1) { this.fired = true; sfx.cheer(); this.onSelect?.(); }
+    if (this.progress >= 1) this.fire();
+  }
+
+  fire() { this.fired = true; sfx.cheer(); this.onSelect?.(); }
+
+  /** Press it with the mouse. Returns true if that just happened. */
+  click(mouse, c) {
+    this.pointed = !!mouse?.awake && Math.hypot(mouse.x - c.x, mouse.y - c.y) < c.r * 1.1;
+    if (!this.pointed) return false;
+    mouse.over = true;
+    // The second half of a double-click shouldn't press whatever just appeared there.
+    if (!mouse.clicked || (!this.repeat && (this.fired || performance.now() - this.resetAt < 350))) return false;
+    mouse.take();
+    this.fire();
+    return true;
   }
 
   /** Ready to be pressed again; it pops in as if new. */
-  reset() { this.progress = 0; this.fired = false; this.shownAt = 0; }
+  reset() { this.progress = 0; this.fired = false; this.shownAt = 0; this.armed = !this.fresh; this.resetAt = performance.now(); }
 
   draw(ctx, stage, now) {
     const { x, y, r } = this.center(stage);
@@ -142,7 +177,7 @@ export class HoldButton {
     const k = Math.min(1, Math.max(0, (now - this.shownAt) / 280)), pop = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
     if (pop <= 0) return;
     ctx.save(); ctx.translate(x, y); ctx.scale(pop, pop); ctx.translate(-x, -y);
-    const bob = this.hover ? 1.08 : 1 + Math.sin(now / 600 + this.x * 10) * 0.03;
+    const bob = this.hover || this.pointed ? 1.08 : 1 + Math.sin(now / 600 + this.x * 10) * 0.03;
     ctx.save();
     // A solid coloured disc with a white rim, a dark edge underneath and a soft shine.
     const disc = (cy, rr) => { ctx.beginPath(); ctx.arc(x, cy, rr, 0, Math.PI * 2); };

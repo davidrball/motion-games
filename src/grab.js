@@ -56,8 +56,8 @@ export function updateTiles(tiles, hands, dt, now, { radius, onPickup, onCarry }
 
 /** Spots around the edges of the screen for n tiles (fractions of the screen), shuffled. */
 export function edgeSpots(stage, n, rand) {
-  const all = [
-    [0.1, 0.3], [0.1, 0.5], [0.1, 0.7], [0.9, 0.3], [0.9, 0.5], [0.9, 0.7],
+  const all = [   // the top left is kept clear for the Quit button
+    [0.1, 0.48], [0.1, 0.7], [0.9, 0.3], [0.9, 0.5], [0.9, 0.7],
     [0.24, 0.88], [0.76, 0.88], [0.41, 0.9], [0.59, 0.9],
   ].sort(() => Math.random() - 0.5);
   return all.slice(0, n).map(([x, y]) => ({ x: (x + rand(-0.015, 0.015)) * stage.w, y: (y + rand(-0.02, 0.02)) * stage.h }));

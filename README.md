@@ -14,7 +14,7 @@ nothing is uploaded) turns their body into the controller.
 4. Double-click **`play.bat`**. It starts a small local server and opens the game
    in your default browser (Chrome or Edge work best).
 5. Press **Start**, allow the camera, and stand 6 to 12 feet back.
-6. Pick a game by holding a hand over it. The menu starts with three big buttons, **Learning**, **Fun** and **Sports**; hold one to see its games, and hold ⬅️ Back (top left) to go back. Everything sits up high or out at the sides, so standing still with your arms down doesn't press anything. After a game, Quit brings you back to the same group. Grown-ups: **Esc** or **Backspace** on the menu goes back to the three groups. In every game, hold a hand on the 🏠 Quit button in the top-left corner for about two seconds to go back to the menu.
+6. Pick a game by holding a hand over it. The menu starts with three big buttons, **Learning**, **Fun** and **Sports**; hold one to see its games, and hold ⬅️ Back (top left) to go back. Everything sits up high or out at the sides, so standing still with your arms down doesn't press anything. After a game, Quit brings you back to the same group. Grown-ups: **Esc** or **Backspace** on the menu goes back to the three groups. In every game, hold a hand on the 🏠 Quit button at the top left for about two seconds (anywhere between the button and the corner counts) to go back to the menu.
 
 ## Games
 
@@ -66,6 +66,10 @@ It doesn't come back every game, only when the player has been out of view for a
 ## Reach zone
 
 Hands are mapped relative to each player's own body, not straight from the camera picture. Near the body the glowing hand sits right on your hand; further out, movement gets a gentle boost (up to 1.6x) so you can reach a bit further than your real arm. For the far edges you still step that way. It works the same at 6 or 12 feet and for small and big players. Press **B** to turn it off and compare.
+
+## Mouse
+
+Grown-ups can click any round button, on the menu or in a game, and it presses straight away with no holding. Move the mouse to see the pointer. Anywhere else, holding the mouse button down works like one more hand: slice the watermelon, pop a bubble, or drag a letter to its place. The code is in `src/mouse.js`.
 
 ## Two players
 

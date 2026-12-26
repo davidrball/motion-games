@@ -14,7 +14,7 @@ import { Tumble, raccoonSays, GIGGLES } from '../pranks.js';
 import { drawSkeleton } from './bodycheck.js';
 import { drawResults } from '../photo.js';
 import { registerStickers } from '../stickers.js';
-import { rand, pick, label, tint, drawEmoji, drawTimer, confetti, updateParticles, drawParticles, HoldButton, PARTY_COLORS } from '../ui.js';
+import { rand, pick, label, tint, drawEmoji, drawTimer, confetti, updateParticles, drawParticles, HoldButton, PARTY_COLORS, scoreX, SCORE_Y } from '../ui.js';
 
 registerStickers('balloon', { emoji: '🎈', name: 'Balloon', stickers: [
   { id: 'balloon-play', emoji: '🎈', rounds: 1, hint: 'Play a round' },
@@ -244,8 +244,8 @@ export class BalloonGame {
       ctx.restore();
     }
     if (this.state === 'play') {
-      drawEmoji(ctx, '🎈', unit * 24, unit * 9, unit * 3.5);
-      label(ctx, this.stage, String(this.score), unit * 29, unit * 9, 8, '#fff', 'left');
+      drawEmoji(ctx, '🎈', scoreX(this.stage) + unit * 3.5, unit * SCORE_Y, unit * 3.5);
+      label(ctx, this.stage, String(this.score), scoreX(this.stage) + unit * 8.5, unit * SCORE_Y, 8, '#fff', 'left');
       if (this.streak >= 2) label(ctx, this.stage, `${this.streak} in a row`, w - unit * 4, unit * 9, 5, '#ffd23f', 'right');
       drawTimer(ctx, this.stage, this.timeLeft, ROUND_SECONDS);
     }

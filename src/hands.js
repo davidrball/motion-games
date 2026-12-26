@@ -26,6 +26,7 @@ export class Hands {
     this.bodies = new Map();  // player -> smoothed body size, for the reach zone
     this.lastTime = null;
     this.reach = true;        // body-relative reach zone on/off (B key)
+    this.mouse = null;        // set by the app: a pressed mouse counts as one more hand
     this.calibFor = () => null;   // set by the app: a player's measurements from the setup box
   }
 
@@ -144,8 +145,15 @@ export class Hands {
     } else s.speed = 0;
   }
 
-  /** Line segments each hand covered since the last frame (a dot if it didn't move). */
+  /** Line segments each hand covered since the last frame (a dot if it didn't move), plus the mouse while it's pressed. */
   segments() {
+    const out = this.handSegments();
+    if (this.mouse?.segment) out.push(this.mouse.segment);
+    return out;
+  }
+
+  /** Real hands only. */
+  handSegments() {
     const out = [];
     for (const s of this.hands.values()) {
       if (!s.pos) continue;
