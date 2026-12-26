@@ -9,6 +9,12 @@
 // *mirrored* camera image (0..1, x grows to the player's right as they see
 // themselves on the TV), and smoothed with a One Euro filter so fast hand
 // swipes stay responsive while still-standing jitter is removed.
+//
+// Frames where the skeleton is plainly impossible for someone standing up
+// (torso lying sideways or upside down) are thrown away. If that keeps
+// happening, MediaPipe is told to look for the player from scratch: once its
+// tracker has latched onto a wrong pose, it keeps cropping and rotating each
+// new frame to match that wrong pose, so the mistake feeds itself.
 
 import { FilesetResolver, PoseLandmarker } from '../vendor/mediapipe/vision_bundle.mjs';
 import { PlayerLock, measure } from './lock.js';
@@ -61,6 +67,33 @@ class OneEuro {
 }
 
 // ---------------------------------------------------------------------------
+// Sanity check. Every game is played standing, so the line from mid-shoulders
+// down to mid-hips should point roughly down the screen. Reaching or leaning
+// to one side tilts it a little; a "sideways kid" tilts it ~90 degrees.
+const MAX_TORSO_TILT = 60 * Math.PI / 180;
+// A reset rebuilds MediaPipe's graph, and the next frame after it is slow (it
+// warms the model up again), so only do it once the skeleton has been nonsense
+// for a few frames, and not over and over if it stays confused.
+const BAD_FRAMES_BEFORE_RESET = 6;   // ~0.2 s at 30 fps
+const RESET_COOLDOWN_MS = 3000;
+const TRACKING_CONFIDENCE = 0.7;     // above MediaPipe's 0.5: re-detect more readily
+
+/**
+ * True if the raw (unmirrored, 0..1) landmarks could be a person standing up.
+ * aspect = video width / height, so the angle is measured in real pixels.
+ * Exported for tests.
+ */
+export function plausibleTorso(raw, aspect = 16 / 9) {
+  const ls = raw[LM.LEFT_SHOULDER], rs = raw[LM.RIGHT_SHOULDER];
+  const lh = raw[LM.LEFT_HIP], rh = raw[LM.RIGHT_HIP];
+  // If the hips are hidden (very close to the camera) we can't judge: allow it.
+  if (Math.max(lh.visibility ?? 1, rh.visibility ?? 1) < 0.3) return true;
+  const dx = ((lh.x + rh.x) - (ls.x + rs.x)) / 2 * aspect;
+  const dy = ((lh.y + rh.y) - (ls.y + rs.y)) / 2;   // positive = hips below shoulders
+  if (dy <= 0) return false;
+  return Math.atan2(Math.abs(dx), dy) <= MAX_TORSO_TILT;
+}
+
 export class PoseTracker {
   static async create({ model = 'full', delegate = 'GPU' } = {}) {
     const fileset = await FilesetResolver.forVisionTasks(new URL('../vendor/mediapipe/wasm', import.meta.url).href);
@@ -73,7 +106,7 @@ export class PoseTracker {
         numPoses: 1,
         minPoseDetectionConfidence: 0.5,
         minPosePresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
+        minTrackingConfidence: TRACKING_CONFIDENCE,
       });
     } catch (err) {
       if (delegate !== 'GPU') throw err;
@@ -97,6 +130,26 @@ export class PoseTracker {
     this.pose = null;          // the main player's smoothed pose (or null)
     this.poses = [];           // everyone being tracked, each with an .id (slot number)
     this.fps = 0; this._fpsT = performance.now(); this._fpsN = 0;
+    this.rejected = 0;         // impossible frames thrown away (shown in the D panel)
+    this.resets = 0;           // times we made MediaPipe look for the player again
+    this.lastResetMs = 0;      // how long the last reset stalled the game, in ms
+    this._lastReset = -Infinity;
+    this._badRun = 0;          // frames in a row where a player was missing because of a rejected pose
+  }
+
+  /**
+   * Make MediaPipe forget what it was tracking and run its person detector on
+   * the next frame. Setting any option rebuilds its graph, which clears the
+   * tracker's memory of the last pose (the model file stays loaded).
+   */
+  resetTracking() {
+    const t0 = performance.now();
+    this._lastReset = t0;
+    this.resets++;
+    this._resetCost = 0;
+    Promise.resolve(this.landmarker.setOptions({ minTrackingConfidence: TRACKING_CONFIDENCE }))
+      .then(() => { this._resetCost = performance.now() - t0; this._timeNextDetect = true; },
+            (err) => console.warn('Pose tracker reset failed', err));
   }
 
   /**
@@ -150,12 +203,26 @@ export class PoseTracker {
 
     const now = performance.now();
     const result = this.landmarker.detectForVideo(v, now);
+    if (this._timeNextDetect) {   // first frame after a reset: count its warm-up too
+      this._timeNextDetect = false;
+      this.lastResetMs = this._resetCost + performance.now() - now;
+    }
     this._fpsN++;
     if (now - this._fpsT > 1000) { this.fps = (this._fpsN * 1000) / (now - this._fpsT); this._fpsN = 0; this._fpsT = now; }
 
     // Match each detected person to the slot they were in last frame (nearest
     // shoulders), so player 1 stays player 1 even if the model lists them second.
-    const everyone = (result.landmarks || []).map((raw) => ({ raw, ...measure(raw) }));
+    // Impossible poses (torso sideways or upside down) are dropped before
+    // anything else sees them, so they can't move the lock-on anchors either.
+    const aspect = v.videoWidth / v.videoHeight;
+    const seen = (result.landmarks || []).map((raw) => ({ raw, ...measure(raw) }));
+    const everyone = seen.filter((d) => plausibleTorso(d.raw, aspect));
+    this.rejected += seen.length - everyone.length;
+    // Only re-detect when a player is missing because of it. Someone lying on
+    // the sofa in the background is rejected every frame, but shouldn't cause
+    // a reset as long as the players themselves are fine.
+    if (everyone.length < seen.length && everyone.length < this.maxPlayers) this._badRun++;
+    else this._badRun = 0;
     this.candidates = everyone.map((det) => ({ det, points: det.raw.map((p) => ({ x: 1 - p.x, y: p.y, visibility: p.visibility ?? 1 })) }));
     const dets = this.lock.select(everyone, this.maxPlayers, now);   // lock-on: only the players
     const used = new Set();
@@ -179,6 +246,8 @@ export class PoseTracker {
 
     const t = now / 1000;
     for (const slot of this.slots) {
+      // A player whose pose was rejected has no detection this frame: their last
+      // good pose stays on screen briefly, and nothing bad reaches the filters.
       if (!slot.det) {
         if (++slot.lost > 8) slot.pose = null;
         continue;
@@ -191,6 +260,10 @@ export class PoseTracker {
       }));
       slot.pose = { id: slot.id, points, time: now, hands: handPoints(points) };
       slot.det = null;
+    }
+    if (this._badRun >= BAD_FRAMES_BEFORE_RESET && now - this._lastReset > RESET_COOLDOWN_MS) {
+      this._badRun = 0;
+      this.resetTracking();
     }
     this.poses = this.slots.filter((s) => s.pose).map((s) => s.pose);
     // The main player is the biggest (closest) person.
