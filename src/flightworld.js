@@ -10,8 +10,9 @@ import { FOX_COLORS, drawFoxBack, drawRaccoon } from './cast.js';
 import { sprite } from './ui.js';
 import { groundAt, forward, THERMALS, STORMS, LAND_R, CLOUD_Y } from './island.js';
 
-export const PLANE_COLORS = [{ body: '#ff5fa2', dark: '#d63a7f', trim: '#ffd23f' }, { body: '#8ac926', dark: '#5f9612', trim: '#4cc9f0' }];
+export const PLANE_COLORS = [{ body: '#ff5fa2', dark: '#d63a7f', trim: '#ffd23f' }, { body: '#8ac926', dark: '#5f9612', trim: '#4cc9f0' }, { body: '#9b5de5', dark: '#6f3bb5', trim: '#ff9fc8' }];
 const SKY = '#9adcff';
+const RIBBON = 90;         // most points in the rainbow
 const VIEW = 230;          // how far you can see before the haze
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -37,7 +38,9 @@ class FlightWorld {
     this.land(); this.trees(); this.clouds(); this.landmarks();
     for (const t of THERMALS) this.thermal(t);
     for (const s of STORMS) this.storm(s);
-    this.planes = [0, 1].map((i) => this.plane(i));
+    this.planes = [0, 1, 2].map((i) => this.plane(i));   // the third is the raccoon's
+    this.ribbon = this.rainbow();
+    this.streamers = [0, 1].map(() => [this.rainbow(), this.rainbow()]);   // off each plane's wingtips at top speed
     this.chute = this.billboard(this.paint(256, 420, (g) => drawChute(g)), 3.4, 5.6); this.chute.visible = false; this.scene.add(this.chute);
     this.items = new Map();   // game item -> mesh
     this.shapes();
@@ -215,7 +218,8 @@ class FlightWorld {
     const blur = new T.Mesh(new T.CircleGeometry(1.25, 20), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.25, side: T.DoubleSide, depthWrite: false })); prop.add(blur); g.add(prop);
     // The pilot and his passenger are our own drawings, standing up inside the plane.
     const card = (map, w, h) => new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.05, side: T.DoubleSide }));
-    const fox = card(this.paint(512, 512, (x) => { x.beginPath(); x.rect(0, 0, 512, 440); x.clip(); drawFoxBack(x, 256, 560, 500, { colors: FOX_COLORS[i], tail: false, now: 200 }); }), 2.5, 2.5);
+    const fox = i === 2 ? card(this.paint(512, 512, (x) => { x.beginPath(); x.rect(0, 0, 512, 440); x.clip(); drawRaccoon(x, 256, 560, 500, { pose: 'cheer', mood: 'laugh', now: 0, tail: false }); }), 2.8, 2.8)
+      : card(this.paint(512, 512, (x) => { x.beginPath(); x.rect(0, 0, 512, 440); x.clip(); drawFoxBack(x, 256, 560, 500, { colors: FOX_COLORS[i], tail: false, now: 200 }); }), 2.5, 2.5);
     fox.position.set(0, 1.2, 0.15); g.add(fox);
     const coon = card(null, 2.7, 2.7); coon.material.dispose();
     const moods = ['laugh', 'wow'].map((mood) => new T.MeshBasicMaterial({ transparent: true, alphaTest: 0.05, side: T.DoubleSide, map: this.paint(512, 512, (x) => drawRaccoon(x, 256, 500, 430, { pose: 'cheer', mood, now: 0 })) }));
@@ -223,6 +227,31 @@ class FlightWorld {
     const shadow = new T.Mesh(new T.CircleGeometry(1.9, 18).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.35, depthWrite: false }));
     this.scene.add(g, shadow);
     return { g, prop, fox, coon, moods, shadow };
+  }
+
+  /** A ribbon that can hold up to RIBBON points of the raccoon's trail. */
+  rainbow() {
+    const { T } = this, geo = new T.BufferGeometry(), index = [], uv = new Float32Array(RIBBON * 4);
+    for (let i = 0; i < RIBBON; i++) { uv.set([0, 0.5, 1, 0.5], i * 4); if (i) { const a = i * 2 - 2; index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    geo.setAttribute('position', new T.BufferAttribute(new Float32Array(RIBBON * 6), 3));
+    geo.setAttribute('color', new T.BufferAttribute(new Float32Array(RIBBON * 8).fill(1), 4));   // the 4th number fades it out
+    geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.setIndex(index);
+    const map = this.paint(224, 4, (g) => ['#ff4d6d', '#ff9f1c', '#ffe14d', '#6fdc5a', '#3fc1f5', '#5b7cfa', '#b06cf0'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 32, 0, 32, 4); }));
+    const m = new T.Mesh(geo, new T.MeshBasicMaterial({ map, vertexColors: true, transparent: true, side: T.DoubleSide, depthWrite: false, fog: false }));
+    m.frustumCulled = false; m.visible = false; this.scene.add(m);
+    return m;
+  }
+  /** Lay `ribbon` along `trail`: points { x, y, z, rx, rz, age } (rx, rz: which way is sideways), oldest first. */
+  setRainbow(ribbon, trail, life, half) {
+    const { geometry: g } = ribbon, p = g.attributes.position, c = g.attributes.color;
+    const list = trail.slice(-RIBBON);
+    ribbon.visible = list.length > 1;
+    list.forEach((o, i) => {
+      p.setXYZ(i * 2, o.x - o.rx * half, o.y, o.z - o.rz * half); p.setXYZ(i * 2 + 1, o.x + o.rx * half, o.y, o.z + o.rz * half);
+      const a = 0.85 * Math.min(1, (life - o.age) / (life * 0.3), 0.2 + o.age * 4); c.setW(i * 2, a); c.setW(i * 2 + 1, a);
+    });
+    p.needsUpdate = c.needsUpdate = true;
+    g.setDrawRange(0, Math.max(0, list.length - 1) * 6);
   }
 
   // ---- rings and stars --------------------------------------------------------------
@@ -264,6 +293,9 @@ class FlightWorld {
     cam.up.set(0, 1, 0);
     cam.lookAt(look.set(f.x + v.x * 9, f.y + 1.2 + f.vy * 0.25, f.z + v.z * 9));
     cam.rotateZ(-f.bank * 0.16);
+    // Everything rushes by when a rainbow speeds the plane up.
+    const fov = 62 + (9 + 12 * f.charge) * f.boost;
+    if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = fov; cam.updateProjectionMatrix(); }
   }
 
   /** Move plane `i`'s model. `visit` is the raccoon on its wing, if she's there. */
@@ -271,7 +303,7 @@ class FlightWorld {
     const p = this.planes[i], wob = f.soggy > 0 ? Math.sin(now / 45) * 0.12 * Math.min(1, f.soggy) : 0;
     p.g.visible = p.shadow.visible = !!f;
     p.g.position.set(f.x, f.y + Math.sin(now / 400 + i) * 0.08, f.z);
-    p.g.rotation.set(Math.max(-0.5, Math.min(0.6, f.vy * 0.055)), -f.heading, -(f.bank * 0.75 + wob + (visit && visit.t > 0.7 ? visit.side * 0.2 : 0)));
+    p.g.rotation.set(f.loop || Math.max(-0.5, Math.min(0.6, f.vy * 0.055)), -f.heading, -(f.bank * 0.75 + wob + (visit && visit.t > 0.7 ? visit.side * 0.2 : 0)));
     p.prop.rotation.z = now / 22;
     p.fox.rotation.z = Math.sin(now / 350) * 0.04;
     const gy = Math.max(0, groundAt(f.x, f.z));

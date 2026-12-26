@@ -5,8 +5,12 @@
 // Golden rings and stars always lead on from wherever the plane is, so there's no
 // getting lost. Thermals (columns of warm air) carry the plane up to the
 // stars by the clouds; rainstorms push it down. Nobody ever crashes: the plane
-// skims over the ground. Twice a round the raccoon lands on a wing; wiggle your
-// arms and she floats off on her parachute, leaving a trail of stars.
+// skims over the ground.
+//
+// The raccoon turns up four times a round:
+//   - twice in her own plane, trailing a rainbow: fly along it to speed up, and catch her
+//   - once on a parachute with a rainbow streamer: fly into her for a burst of speed
+//   - once on a wing: wiggle your arms and she floats off, leaving a trail of stars
 //
 // The flying and the island's shape are in island.js, the 3D drawing in flightworld.js.
 
@@ -20,7 +24,7 @@ import { drawResults } from '../photo.js';
 import { INK } from '../theme.js';
 import { Wings, Wiggle } from '../wings.js';
 import { createWorld, PLANE_COLORS } from '../flightworld.js';
-import { groundAt, forward, turnTo, headingTo, flyStep, THERMALS, STORMS, EDGE, CEILING, CLOUD_Y } from '../island.js';
+import { groundAt, forward, turnTo, headingTo, flyStep, raccoonStep, clearSky, THERMALS, CEILING, CLOUD_Y, SPEED, TIRED } from '../island.js';
 import { rand, pick, label, drawEmoji, drawTimer, confetti, updateParticles, drawParticles, roundRect, HoldButton, PARTY_COLORS, scoreX, SCORE_Y } from '../ui.js';
 
 registerStickers('plane', { emoji: '✈️', name: 'Fox Flight', stickers: [
@@ -35,7 +39,13 @@ registerStickers('plane', { emoji: '✈️', name: 'Fox Flight', stickers: [
 const ROUND_SECONDS = Number(new URLSearchParams(location.search).get('round')) || 90;   // longer than other games: there's an island to see
 const RING_REACH = 4.8, STAR_REACH = 3.6;   // generous: touching a ring's edge is enough
 const STEP = 30;                     // distance between rings
-const VISITS = [0.3, 0.66];          // when the raccoon lands on a wing, as fractions of the round
+const VISITS = [0.12, 0.36, 0.55, 0.76];   // when the raccoon turns up, as fractions of the round
+const CHASE_S = 17;                  // she flies off by herself after this
+const LOOP_S = 1.5;                  // her loop-the-loop when she's caught
+const TRAIL_S = 5;                   // how long each bit of rainbow lasts
+const CHARGE_S = 4;                  // time on a rainbow to reach top speed
+const STREAMER_S = 0.8;              // length of the rainbows off the wingtips at top speed
+const ON_RAINBOW = [4.2, 4.5];       // how close counts as on it, sideways and up/down
 const VISIT_S = 9;                   // she jumps off by herself after this
 const WIGGLES = 2.6;                 // how much arm-wiggling shakes her off (one big tilt across is about 1.5)
 const CHEERS = ['Wheee!', 'Zoom!', 'Through the ring!', 'Great flying!', 'Whoosh!'];
@@ -50,7 +60,7 @@ export class PlaneGame {
     this.best = Number(localStorage.getItem('plane.best3d') || 0);
     this.keys = { tilt: 0, lift: 0 };
     this.world = null; this.worldError = null;
-    this.startBtn = new HoldButton({ emoji: '✈️', x: 0.5, y: 0.29, r: 10, color: '#4cc9f0', onSelect: () => this.startRound() });
+    this.startBtn = new HoldButton({ emoji: '✈️', x: 0.5, y: 0.29, r: 10, color: '#4cc9f0', fresh: true, onSelect: () => this.startRound() });
   }
 
   get stage() { return this.app.stage; }
@@ -65,10 +75,11 @@ export class PlaneGame {
 
   reset(state) {
     this.state = state;
-    this.particles = []; this.popups = []; this.cloudStars = [];
+    this.particles = []; this.starBurst = []; this.popups = []; this.cloudStars = [];
     this.score = 0; this.timeLeft = ROUND_SECONDS; this.lastTick = null;
     this.photo = null; this.photoSaved = false;
-    this.visits = 0; this.visit = null; this.falling = null;
+    this.visits = 0; this.visit = null; this.falling = null; this.racer = null; this.floater = null; this.trail = [];
+    this.plan = ['racer', ...(Math.random() < 0.5 ? ['wing', 'floater'] : ['floater', 'wing']), 'racer'];
     this.fliers = Array.from({ length: this.views }, (_, i) => this.newFlier(i));
     this.startBtn.reset(); this.startBtn.y = 0.29; this.startBtn.text = 'Touch the plane to start!';
   }
@@ -76,7 +87,7 @@ export class PlaneGame {
   newFlier(i) {
     const s = STARTS[i];
     return { i, x: s.x, z: s.z, y: 16, heading: 0, bank: 0, vy: 0, tilt: 0, lift: 0, thermal: 0, storm: 0,
-      wings: this.fliers?.[i]?.wings || new Wings(), soggy: 0, streak: 0, path: [], laid: 0, routedAt: -99, fresh: true };
+      wings: this.fliers?.[i]?.wings || new Wings(), soggy: 0, boost: 0, boostFor: 0, charge: 0, tips: [[], []], streak: 0, path: [], laid: 0, routedAt: -99, fresh: true };
   }
 
   onKey(k) {
@@ -111,7 +122,6 @@ export class PlaneGame {
     const last = f.path[f.path.length - 1];
     const from = last || { x: f.x, y: f.y, z: f.z, heading: f.heading };
     const n = f.laid++, easy = this.timeLeft > ROUND_SECONDS * 0.75;
-    const clearOf = (x, z) => Math.hypot(x, z) < EDGE - 20 && !STORMS.some((s) => Math.hypot(x - s.x, z - s.z) < s.r + 7);
 
     // Every so often the path leads into a thermal, then carries on from high up.
     if (n > 2 && f.laid - f.routedAt > 4) {
@@ -131,7 +141,7 @@ export class PlaneGame {
       const spread = (n ? 0.3 : 0) + k * 0.16, bend = n ? rand(0.25, 0.4 + (easy ? 0.1 : 0.35)) + k * 0.12 : spread;
       for (const side of Math.random() < 0.5 ? [1, -1] : [-1, 1]) {
         const h = from.heading + side * bend, v = forward(h), x = from.x + v.x * STEP, z = from.z + v.z * STEP;
-        if (clearOf(x, z)) { best = { h, v, x, z }; break; }
+        if (clearSky(x, z)) { best = { h, v, x, z }; break; }
       }
     }
     if (!best) { const h = headingTo(from, { x: 0, z: 0 }), v = forward(h); best = { h, v, x: from.x + v.x * STEP, z: from.z + v.z * STEP }; }
@@ -143,6 +153,7 @@ export class PlaneGame {
 
   /** Keep the path going, and forget anything that has been flown past. */
   tendPath(f) {
+    if (this.chaseAim(f)) { f.path = []; return; }   // busy chasing the raccoon
     const v = forward(f.heading);
     f.path = f.path.filter((o) => {
       const dx = o.x - f.x, dz = o.z - f.z, ahead = dx * v.x + dz * v.z;
@@ -201,8 +212,9 @@ export class PlaneGame {
       f.lift = clamp((auto ? 0 : f.wings.lift) + keys.lift, -1, 1);
       const next = f.path[0], near = next && Math.hypot(next.x - f.x, next.z - f.z) < 32;
       const ahead = forward(f.heading), cruise = { x: f.x + ahead.x, y: 16, z: f.z + ahead.z };
-      const aim = this.state !== 'play' ? cruise : near ? next : null;
+      const aim = this.state !== 'play' ? cruise : this.chaseAim(f) || (near ? next : null);
       const was = { thermal: f.thermal, storm: f.storm };
+      this.rideRainbow(f, dt, now);
       flyStep(f, f.tilt, f.lift, dt, aim);
       if (this.state !== 'play') continue;
       if (f.thermal > 0 && !was.thermal && !(now - f.upAt < 4000)) {
@@ -222,17 +234,137 @@ export class PlaneGame {
   /** Explain something out loud the first time it happens in a round. */
   tell(id, words) { if (!this.told?.has(id)) { (this.told ||= new Set()).add(id); say(words, { interrupt: false }); } }
 
+  // ---- rainbows -------------------------------------------------------------------------
+  /** Speed up while the plane is on a rainbow. */
+  rideRainbow(f, dt, now) {
+    const [side, tall] = ON_RAINBOW;
+    const on = this.trail.some((o) => o.age > 0.25 && Math.hypot(o.x - f.x, o.z - f.z) < side && Math.abs(o.y - f.y) < tall);
+    if (on) f.boostFor = Math.max(f.boostFor, 0.5);
+    if (f.boostFor > 0 && !f.zoomed) {
+      f.zoomed = true;
+      if (!(now - f.zoomAt < 5000)) { f.zoomAt = now; sfx.launch(); sfx.start(); this.popup(f, 'Rainbow speed!', '#ff9fc8'); }
+    }
+    if (f.boostFor <= 0) f.zoomed = false;
+    f.boostFor = Math.max(0, f.boostFor - dt);
+    f.boost += ((f.boostFor > 0 ? 1 : 0) - f.boost) * Math.min(1, dt * 3);
+    // It builds up the longer you stay on, and fades gently, so a wobble off the edge doesn't lose it all.
+    const was = f.charge;
+    f.charge = clamp(f.charge + (f.boostFor > 0 ? dt / CHARGE_S : -dt / 2), 0, 1);
+    if (f.charge === 1 && was < 1) { sfx.fanfare(); this.popup(f, 'TOP SPEED!', '#ffe066'); }
+    f.top = f.charge > 0.9 || (f.top && f.charge > 0.5);
+    const v = forward(f.heading), c = Math.cos(f.bank * 0.75), s = Math.sin(f.bank * 0.75);
+    f.tips.forEach((tip, i) => {
+      const k = i ? 3.1 : -3.1;
+      for (const o of tip) o.age += dt;
+      while (tip[0]?.age > STREAMER_S) tip.shift();
+      if (f.top) tip.push({ x: f.x - v.z * k * c, y: f.y + 0.1 - k * s, z: f.z + v.x * k * c, rx: -v.z, rz: v.x, age: 0 });
+    });
+  }
+
+  /** While chasing: the bit of rainbow just ahead of the plane, or the raccoon herself when she's near. */
+  chaseAim(f) {
+    if (this.floater?.f === f) return this.floater;
+    const r = this.racer;
+    if (!r || r.away || r.f !== f) return null;
+    const v = forward(f.heading), gap = Math.hypot(r.x - f.x, r.z - f.z);
+    if (gap < 14) return r;
+    let best = null, bestD = Infinity;
+    for (const o of this.trail) {
+      const dx = o.x - f.x, dz = o.z - f.z, d = Math.hypot(dx, dz);
+      if (dx * v.x + dz * v.z > 5 && Math.abs(d - 11) < bestD) { bestD = Math.abs(d - 11); best = o; }
+    }
+    return best || r;
+  }
+
+  layTrail(o, heading) {
+    const last = this.trail[this.trail.length - 1];
+    if (last && Math.hypot(last.x - o.x, last.y - o.y, last.z - o.z) < 1.1) return;
+    const v = forward(heading);
+    this.trail.push({ x: o.x, y: o.y - 0.6, z: o.z, rx: -v.z, rz: v.x, age: 0 });
+  }
+
+  /** Big words in flier `f`'s view, taking the place of any still there. */
+  popup(f, text, color) { this.popups = this.popups.filter((p) => p.f !== f); this.popups.push({ f, text, x: this.stage.w * ((f.i + 0.5) / this.views), y: this.stage.h * 0.3, size: 7, life: 1.6, color }); }
+
+  /** Caught her: a burst of speed and some stars. */
+  caught(f, o, stars, words, now) {
+    this.score += stars; f.boostFor = 2.5; f.zoomed = true; f.zoomAt = now;
+    this.app.photos.snap(now);
+    sfx.save(); raccoonSays(pick(GIGGLES));
+    const at = this.screenOf(f, o);
+    this.burst(at.x, at.y, PARTY_COLORS, 40);
+    for (let i = 0; i < stars * 2; i++) {   // her stars tumble out
+      const a = rand(-2.8, -0.3), sp = rand(35, 75) * this.stage.unit;
+      this.starBurst.push({ x: at.x, y: at.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rand(2.5, 4.5) * this.stage.unit, life: rand(0.9, 1.5) });
+    }
+    this.popup(f, `${words} +${stars} ⭐`, '#ffd23f');
+  }
+
+  updateRacer(dt, now) {
+    const r = this.racer;
+    if (!r) return;
+    if (r.away) {   // a silly loop-the-loop, then off into the clouds
+      const v = forward(r.heading), was = r.loop || 0;
+      r.t += dt; r.bank *= 1 - Math.min(1, dt * 4);
+      r.loop = r.t < LOOP_S ? (r.t / LOOP_S) * Math.PI * 2 : 0;
+      const end = r.loop || (was ? Math.PI * 2 : 0);
+      let ahead = 20 * dt;
+      if (end) { ahead += (Math.sin(end) - Math.sin(was)) * 4; r.y += (Math.cos(was) - Math.cos(end)) * 4; }
+      else { r.vy += dt * 14; r.y += r.vy * dt; }
+      r.x += v.x * ahead; r.z += v.z * ahead;
+      this.layTrail(r, r.heading);
+      if (r.t > LOOP_S + 2.5) this.racer = null;
+      return;
+    }
+    raccoonStep(r, r.f, dt);
+    this.layTrail(r, r.heading);
+    if (r.t > r.nextStar) { r.nextStar += 1.1; this.cloudStars.push(this.item('star', r.x, r.y, r.z)); }   // she drops a few
+    if (r.t > TIRED && !r.called) { r.called = true; this.popup(r.f, 'Catch her!', '#ff9fc8'); }
+    const who = this.fliers.find((f) => f.here && Math.hypot(r.x - f.x, r.y - f.y, r.z - f.z) < 6.5);
+    if (who && r.t > 2) this.caught(who, r, 5, 'You caught her!', now);
+    else if (r.t > CHASE_S || !r.f.here) raccoonSays('Hee hee! Too slow!');
+    else return;
+    r.away = true; r.t = 0; r.vy = 2;
+  }
+
+  updateFloater(dt, now) {
+    const c = this.floater;
+    if (!c) return;
+    c.t += dt; c.y -= 1.7 * dt;
+    c.x += c.rx * Math.sin(c.t * 1.6) * 1.6 * dt; c.z += c.rz * Math.sin(c.t * 1.6) * 1.6 * dt;
+    this.layTrail({ x: c.x, y: c.y + 3.2, z: c.z }, c.heading);
+    const who = this.fliers.find((f) => f.here && Math.hypot(c.x - f.x, c.z - f.z) < 5 && Math.abs(c.y - f.y) < 6);
+    if (who) { this.caught(who, c, 3, 'Boing!', now); this.floater = null; this.trail = []; this.falling = { x: c.x, y: c.y, z: c.z, vx: 0, vz: 0, t: 0 }; }
+    // Flown past her: back to the rings, while she floats on down.
+    else if (c.f && Math.abs(turnTo(c.f.heading, headingTo(c.f, c))) > 1.5) c.f = null;
+    else if (c.t > 14 || c.y < floorAt(c.x, c.z) + 2) this.floater = null;
+  }
+
+  /** Time for the raccoon's next appearance? Waits until `f` isn't being thrown about, and has open sky ahead. */
+  raccoonDue() {
+    if (this.visit || this.racer || this.floater || this.visits >= VISITS.length || this.timeLeft < 12 || 1 - this.timeLeft / ROUND_SECONDS < VISITS[this.visits]) return;
+    const kind = this.plan[this.visits];
+    const f = pick(this.fliers.filter((o) => o.here && !o.thermal && !o.storm));
+    if (!f) return;
+    const v = forward(f.heading), far = kind === 'racer' ? 18 : 42, x = f.x + v.x * far, z = f.z + v.z * far;
+    if (kind !== 'wing' && (!clearSky(x, z) || floorAt(x, z) + 5 > f.y + 4)) return;
+    this.visits++;
+    sfx.jumpCue();
+    if (kind === 'racer') {
+      this.racer = { f, x, z, y: f.y + 9, heading: f.heading, bank: 0, vy: -4, speed: SPEED + 4, soggy: 0, base: clamp(f.y, 12, 30), phase: rand(0, 6), t: 0, nextStar: 2.5 };
+      this.popup(f, 'Follow the rainbow!', '#ff9fc8');
+      return say('The raccoon has a rainbow! Follow it to go fast!');
+    }
+    if (kind === 'floater') {
+      this.floater = { f, x, z, y: Math.max(floorAt(x, z) + 10, f.y + 6), heading: f.heading, rx: -v.z, rz: v.x, t: 0 };
+      return say('Look, the raccoon on a parachute! Fly into her!');
+    }
+    this.visit = { f, side: pick([-1, 1]), t: 0, wiggle: new Wiggle() };
+    say('The raccoon is on your wing! Wiggle your arms!');
+  }
+
   // ---- the raccoon on the wing --------------------------------------------------------
   updateVisit(dt, now) {
-    if (!this.visit && this.visits < VISITS.length && this.timeLeft > 14 && 1 - this.timeLeft / ROUND_SECONDS > VISITS[this.visits]) {
-      // Not while the plane is being thrown about already.
-      const f = pick(this.fliers.filter((o) => o.here && !o.thermal && !o.storm));
-      if (!f) return;
-      this.visits++;
-      this.visit = { f, side: pick([-1, 1]), t: 0, wiggle: new Wiggle() };
-      sfx.jumpCue();
-      say('The raccoon is on your wing! Wiggle your arms!');
-    }
     const v = this.visit;
     if (!v) return;
     const { f } = v;
@@ -278,8 +410,11 @@ export class PlaneGame {
       }
       this.cloudStars = this.cloudStars.filter((o) => !o.taken);
       for (const f of this.fliers) this.tendPath(f);
-      this.updateVisit(dt, now);
+      this.raccoonDue();
+      this.updateVisit(dt, now); this.updateRacer(dt, now); this.updateFloater(dt, now);
     }
+    for (const o of this.trail) o.age += dt;
+    while (this.trail[0]?.age > TRAIL_S) this.trail.shift();
 
     if (this.falling) {
       const f = this.falling;
@@ -288,6 +423,7 @@ export class PlaneGame {
       if (f.t > 9 || f.y < floorAt(f.x, f.z) - 4) this.falling = null;
     }
     this.particles = updateParticles(this.particles, dt, h * 0.5);
+    this.starBurst = updateParticles(this.starBurst, dt, h * 0.8);
     for (const p of this.popups) { p.y -= unit * 6 * dt; p.life -= dt; }
     this.popups = this.popups.filter((p) => p.life > 0);
     this.watchSpeed(dt);
@@ -301,8 +437,8 @@ export class PlaneGame {
 
   finish() {
     this.state = 'done'; this.doneAt = performance.now();
-    this.visit = null; this.falling = null; this.cloudStars = []; this.told = null;
-    for (const f of this.fliers) { f.path = []; f.soggy = 0; }
+    this.visit = null; this.falling = null; this.racer = null; this.floater = null; this.trail = []; this.cloudStars = []; this.told = null;
+    for (const f of this.fliers) { f.path = []; f.soggy = 0; f.boostFor = f.charge = 0; f.top = false; f.tips = [[], []]; }
     this.newBest = this.score > this.best;
     if (this.newBest) { this.best = this.score; localStorage.setItem('plane.best3d', String(this.best)); }
     this.startBtn.reset(); this.startBtn.y = 0.72; this.startBtn.text = 'Touch the plane to fly again!';
@@ -333,6 +469,7 @@ export class PlaneGame {
 
     drawMiniCamera(ctx, this.app);
     drawParticles(ctx, this.particles);
+    for (const p of this.starBurst) { ctx.save(); ctx.globalAlpha = Math.min(1, p.life * 2); drawEmoji(ctx, '⭐', p.x, p.y, p.r, p.x / unit / 8); ctx.restore(); }
     if (this.state === 'ready' || (this.state === 'done' && now - this.doneAt > 2500)) {
       this.startBtn.draw(ctx, this.stage, now);
       this.app.hands.draw(ctx, now, { radius: 3 });
@@ -364,7 +501,10 @@ export class PlaneGame {
       if (this.state !== 'done' || f.fresh) world.follow(i, f, f.fresh ? 1 : 1 - Math.exp(-dt * 5)); f.fresh = false;
     }
     world.syncItems([...this.fliers.flatMap((f) => f.path), ...this.cloudStars], now);
-    const c = this.falling;
+    if (this.racer) world.pose(2, this.racer, now, null); else world.hidePlane(2);
+    world.setRainbow(world.ribbon, this.trail, TRAIL_S, 2.6);
+    world.streamers.forEach((pair, i) => pair.forEach((m, j) => world.setRainbow(m, this.fliers[i]?.tips[j] || [], STREAMER_S, 0.45)));
+    const c = this.falling || this.floater;
     world.chute.visible = !!c;
     if (c) { world.chute.position.set(c.x, c.y, c.z); world.chute.material.rotation = Math.sin(now / 420) * 0.15; }
     world.draw(ctx, this.stage, n, now);
@@ -374,6 +514,16 @@ export class PlaneGame {
   drawWeather(ctx, f, now, n) {
     const { w, h, unit } = this.stage, x0 = (w / n) * f.i, vw = w / n;
     const wet = f.storm, warm = f.thermal;
+    if (f.boost > 0.1) {   // speed lines from the edges
+      const cx = x0 + vw / 2, cy = h * 0.5, big = Math.hypot(vw, h) / 2;
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = unit * 0.7; ctx.globalAlpha = (0.4 + 0.45 * f.charge) * f.boost;
+      for (let i = 0; i < 24; i++) {
+        const a = i * 2.4, run = (now / 380 + i * 0.29) % 1, r1 = big * (0.6 + run * 0.5);
+        ctx.strokeStyle = i % 3 ? '#ffffff' : PARTY_COLORS[i % PARTY_COLORS.length];
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * (r1 + unit * 9), cy + Math.sin(a) * (r1 + unit * 9)); ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (wet > 0) { ctx.fillStyle = `rgba(40, 60, 110, ${0.3 * wet})`; ctx.fillRect(x0, 0, vw, h); }
     const k = Math.max(wet, warm);
     if (k <= 0) return;
@@ -404,7 +554,7 @@ export class PlaneGame {
 
   /** A big arrow beside the plane when the next ring is off to one side, or well above or below. */
   drawArrow(ctx, f, now, n) {
-    const o = f.path[0];
+    const o = this.chaseAim(f) || f.path[0];
     if (!o || this.visit?.f === f || f.thermal > 0) return;
     const { w, h, unit } = this.stage, cx = (w / n) * (f.i + 0.5), cy = h * 0.55, push = Math.sin(now / 120) * unit * 1.5;
     const side = turnTo(f.heading, headingTo(f, o)), d = Math.hypot(o.x - f.x, o.z - f.z), up = o.y - f.y;

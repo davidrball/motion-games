@@ -34,18 +34,45 @@ export const headingTo = (from, to) => Math.atan2(to.x - from.x, -(to.z - from.z
 /** How strongly a column of air (thermal or storm) acts at a spot, 0..1: full in the middle, fading at the rim. */
 export const within = (col, x, z) => Math.max(0, Math.min(1, (col.r - Math.hypot(x - col.x, z - col.z)) / (col.r * 0.35)));
 
-const SPEED = 11, SLOW = 6;      // slower in a thermal, so there's time to ride it
+export const SPEED = 11;
+const BOOST = 4, CHARGED = 5;    // extra speed on a rainbow, and more on top the longer it's ridden
+const SLOW = 6;      // slower in a thermal, so there's time to ride it
 const TURN = 1.15;               // radians a second with arms fully tilted
 const CLIMB = 6;                 // from raising both arms
 const LIFT = 9, RAIN = 11;        // up in a thermal, down in a storm
 const SINK = 0.5;                // a plane with level arms comes down very slowly
 const CLEAR = 3.4;               // never lower than this over the ground
 
+/** Is a spot clear of storms and well inside the island? */
+export const clearSky = (x, z) => Math.hypot(x, z) < EDGE - 20 && !STORMS.some((s) => Math.hypot(x - s.x, z - s.z) < s.r + 7);
+
+/**
+ * The raccoon's plane: she weaves about just ahead of `f`, always followable. She
+ * keeps a teasing distance, then tires (`r.t` past TIRED) so she can be caught.
+ */
+export const TIRED = 8;
+export function raccoonStep(r, f, dt) {
+  r.t += dt;
+  // Look ahead a little; if that way is a storm or the sea, bend whichever way is clear.
+  let want = Math.sin(r.t * 0.9 + r.phase) * 0.42;
+  const clear = (h) => { const v = forward(h); return clearSky(r.x + v.x * 24, r.z + v.z * 24); };
+  if (!clear(r.heading)) want = clear(r.heading + 0.9) ? 0.7 : clear(r.heading - 0.9) ? -0.7 : Math.sign(turnTo(r.heading, headingTo(r, { x: 0, z: 0 }))) * 0.8;
+  r.bank += (want - r.bank) * Math.min(1, dt * 3);
+  r.heading += r.bank * dt;
+  const gap = Math.hypot(r.x - f.x, r.z - f.z), v = forward(r.heading);
+  const speed = r.t > TIRED ? SPEED - 5 : gap < 15 ? SPEED + 8 : gap > 34 ? SPEED - 7 : gap > 25 ? SPEED - 3 : SPEED + 2;
+  r.speed += (speed - r.speed) * Math.min(1, dt * 2);
+  const ground = Math.max(0, groundAt(r.x, r.z), groundAt(r.x + v.x * 12, r.z + v.z * 12));
+  const y = Math.max(ground + 7, Math.min(34, r.base + Math.sin(r.t * 0.7) * 4));
+  r.vy += (Math.max(-3.5, Math.min(5, y - r.y)) - r.vy) * Math.min(1, dt * 2);
+  r.x += v.x * r.speed * dt; r.z += v.z * r.speed * dt; r.y = Math.max(ground + 3, r.y + r.vy * dt);
+}
+
 /**
  * Fly one step. `f` has { x, y, z, heading, bank, vy }; `tilt` and `lift` are -1..1
  * from the arms. `aim` is the next ring or star when it's near: the plane drifts towards
  * it a little by itself, unless the arms say otherwise.
- * Sets f.thermal and f.storm to how strongly each is acting (0..1).
+ * `f.boost` (0..1) is the push from a rainbow and `f.charge` (0..1) how far it has built up. Sets f.thermal and f.storm to how strongly each is acting (0..1).
  */
 export function flyStep(f, tilt, lift, dt, aim = null) {
   f.bank += (tilt - f.bank) * Math.min(1, dt * 6);
@@ -79,7 +106,7 @@ export function flyStep(f, tilt, lift, dt, aim = null) {
   if (f.y > CEILING - 4) vy = Math.min(vy, (CEILING - f.y) * 1.5);
   f.vy += (vy - f.vy) * Math.min(1, dt * 3.5);
 
-  const speed = SPEED + (SLOW - SPEED) * f.thermal, v = forward(f.heading);
+  const speed = SPEED + (SLOW - SPEED) * f.thermal + (BOOST + CHARGED * (f.charge || 0)) * (f.boost || 0), v = forward(f.heading);
   f.x += v.x * speed * dt; f.z += v.z * speed * dt;
   f.y = Math.max(Math.max(0, groundAt(f.x, f.z)) + 1.6, Math.min(CEILING, f.y + f.vy * dt));
 }
