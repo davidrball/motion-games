@@ -213,11 +213,16 @@ $('camera-select').addEventListener('change', async (e) => {
   await app.tracker.startCamera(e.target.value);
 });
 // Switching model reloads the page: it's simplest, and the choice is remembered.
+// (location.reload, not location.replace: the URL usually ends in #menu, and
+// "going" to the same URL with a #hash just scrolls instead of reloading.)
 function setModel(model) {
   localStorage.setItem('model', model);
   const url = new URL(location.href);
-  url.searchParams.delete('model');   // otherwise ?model= would override the new choice
-  location.replace(url);
+  if (url.searchParams.has('model')) {   // otherwise ?model= would override the new choice
+    url.searchParams.delete('model');
+    history.replaceState(history.state, '', url);
+  }
+  location.reload();
 }
 $('model-select').value = app.settings.model;
 $('model-select').addEventListener('change', (e) => setModel(e.target.value));
