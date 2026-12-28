@@ -151,12 +151,17 @@ async function start() {
     await fontReady;
     $('start-msg').textContent = 'Waking up the camera…';
     if (!app.tracker) app.tracker = await PoseTracker.create({ model: app.settings.model });
+    console.info('[start] pose model ready:', app.tracker.model, app.tracker.delegate);
     app.tracker.lock.enabled = localStorage.getItem('lock') !== '0';
     await app.tracker.setPlayers(app.settings.players);
     app.hands.calibFor = (pose) => app.tracker.lock.calibFor(pose);
     const savedCam = localStorage.getItem('cameraId');
     try { await app.tracker.startCamera(savedCam || undefined); }
-    catch (e) { if (savedCam) await app.tracker.startCamera(); else throw e; }   // saved camera unplugged
+    catch (e) {   // saved camera unplugged or stuck: try the default one
+      if (!savedCam) throw e;
+      console.warn('[start] saved camera failed, trying the default one', e);
+      await app.tracker.startCamera();
+    }
     await fillCameraList();
     $('start').classList.add('gone');
     goFullscreen();
@@ -178,6 +183,8 @@ function friendlyError(err) {
   if (err?.name === 'NotFoundError') return 'No camera found. Is the webcam plugged in?';
   if (err?.name === 'NotReadableError' || err?.name === 'AbortError')
     return 'The camera is busy. Close anything else using it (another game tab or window, Zoom, Teams, the Camera app), then press Start again.';
+  if (err?.name === 'CameraTimeout' || err?.name === 'CameraNoFrames')
+    return "The camera isn't answering. Close anything else that might be using it (Zoom, Teams, the Camera app, another game tab), then press Start again. If it still won't start, unplug and replug the webcam, or restart the laptop.";
   return `Something went wrong: ${err?.message || err}`;
 }
 
