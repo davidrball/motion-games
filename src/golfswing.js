@@ -21,7 +21,10 @@ const RISE = 0.55;         // how far up the hands must go to count as a backswi
 const GAP_MS = 600;        // a hand can be out of sight this long mid-swing
 const FRAME_MS = 60;       // a longer step than this means frames were lost
 const MIN_SPEED = 2.6;     // slower than this is just lowering your arms
-const ONE_HAND_SPEED = 8;  // one arm on its own could be pointing or waving, so it has to be quicker
+const ONE_HAND_SPEED = 6.5;  // one arm on its own could be pointing or waving, so it has to be quicker
+const SURE = 0.65;         // below this visibility the camera is only guessing where a hand is
+const STROKE = 0.42;       // for swings on one side of the body: how far back, and how far through
+const SWEEP_SPEED = 3.6;   // ...and how quick, as these can be small
 /** Downswing speeds in body sizes per second. ?swing=12 makes full power easier here too. */
 export const GOLF_GENTLE = 4.5;
 export const GOLF_FULL = Math.max(GOLF_GENTLE + 1, 13 * SWING_FULL / 16);
@@ -83,23 +86,67 @@ class HandSwing {
   finish(speed) { this.reset(); return speed; }
 }
 
+/**
+ * Swings that stay on one side of the body, or never come right up or right
+ * down: a stroke one way, then a quick one back. It has no idea of "low", so it
+ * doesn't matter where the hands are. The way back must be down or level, so
+ * lifting the hands for a backswing doesn't count.
+ */
+class Sweep {
+  constructor() { this.reset(); }
+
+  reset() { this.from = this.last = null; this.back = 0; this.path = []; }
+
+  feed(p, t) {
+    if (!p || (p.visibility ?? 1) < 0.5) return 0;   // a hidden hand jumps about as the camera guesses
+    if (this.last && t - this.last.t > GAP_MS) this.reset();
+    const ease = this.last ? 1 - Math.exp(-(t - this.last.t) / 1500) : 0;
+    const s = this.last = { x: p.x, y: p.y, t };
+    if (!this.from) { this.from = this.far = s; this.path = [s]; return 0; }
+    const away = (q) => Math.hypot(q.x - this.from.x, q.y - this.from.y), d = away(s);
+    this.path.push(s);
+    while (this.path.length > 2 && t - this.path[0].t > 450) this.path.shift();
+    if (d >= away(this.far)) this.far = s;
+    const reach = away(this.far), turned = Math.hypot(s.x - this.far.x, s.y - this.far.y);
+    if (this.back && d >= Math.max(STROKE, this.back * 0.7) && s.y - this.from.y > -0.3 * d && this.path.length > 3) {
+      const speed = pathSpeed(this.path);
+      if (speed >= SWEEP_SPEED) { this.reset(); return speed; }
+    }
+    if (turned > 0.16 && reach >= STROKE) {   // changed direction: that was one stroke, and this is the next
+      this.back = reach; this.path = this.path.filter((q) => q.t >= this.far.t);
+      this.from = this.far; this.far = s;
+    } else if (reach < STROKE && !this.back) {   // only fidgeting: the resting place follows the hands
+      this.from = { ...this.from, x: this.from.x + (s.x - this.from.x) * ease, y: this.from.y + (s.y - this.from.y) * ease };
+      if (turned > 0.16) this.far = s;
+    }
+    return 0;
+  }
+}
+
 export class GolfSwing {
-  constructor() { this.hands = { left: new HandSwing(), right: new HandSwing() }; }
+  constructor() { this.hands = { left: new HandSwing(), right: new HandSwing() }; this.sweeps = { left: new Sweep(), right: new Sweep() }; }
 
   /** Start over: the hands have to come down and rest before the next swing. */
-  reset() { this.hands.left.reset(); this.hands.right.reset(); this.other = {}; }
+  reset() { for (const o of [this.hands, this.sweeps]) { o.left.reset(); o.right.reset(); } this.other = {}; this.high = {}; }
 
   /** Is a backswing under way? */
   get up() { return this.hands.left.state === 'up' || this.hands.right.state === 'up'; }
 
-  /** `hands` is { left, right }, each { x, y } or null. Returns { speed, force } when the ball is hit, else null. */
+  /** `hands` is { left, right }, each { x, y, visibility } or null. Returns { speed, force } when the ball is hit, else null. */
   feed(hands, t) {
     let best = 0;
     for (const [side, o] of [['left', 'right'], ['right', 'left']]) {
       const h = this.hands[side];
-      const speed = h.feed(hands[side], t);
-      // At the top, was the other hand plainly left hanging?
-      if (h.state === 'up' && h.path.length === 1 && hands[side]) (this.other ||= {})[side] = !!hands[o] && hands[o].y > Math.max(LOW_Y, hands[side].y + 0.5);
+      // Side-on, the far arm is a guess that jumps about: go by the near one, unless neither is clear.
+      const seen = (h) => h && (h.visibility ?? 1) >= 0.5;
+      const p = seen(hands[o]) && !seen(hands[side]) ? null : hands[side];
+      const speed = Math.max(h.feed(p, t), this.sweeps[side].feed(p, t));
+      // Around the top, was the other hand plainly left hanging? A hidden one doesn't count: the camera makes up where it is.
+      if (hands[side]) {
+        const alone = !!hands[o] && (hands[o].visibility ?? 1) >= SURE && hands[o].y > Math.max(LOW_Y, hands[side].y + 0.5);
+        const top = (this.high ||= {})[side];
+        if (!top || hands[side].y <= top.y || t - top.t > 700) { this.high[side] = { y: hands[side].y, t }; (this.other ||= {})[side] = alone; }
+      }
       if (speed >= (this.other?.[side] ? ONE_HAND_SPEED : MIN_SPEED)) best = Math.max(best, speed);
     }
     if (!best) return null;

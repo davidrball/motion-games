@@ -24,7 +24,7 @@ import { drawResults } from '../photo.js';
 import { PLAYER_COLORS } from '../hands.js';
 import { swingLevel } from '../swing.js';
 import { CLUBS, PUTTER, drawClub } from '../clubs.js';
-import { GolfSwing, PuttSwing } from '../golfswing.js';
+import { GolfSwing, PuttSwing, golfForce } from '../golfswing.js';
 import { createGolfWorld } from '../golfworld.js';
 import { COURSES, YARDS, newBall, hit, step, isPutt, aimSpot, headingTo, toCup, cupOf, surfaceAt, groundAt, floorAt, dryLand, scoreName, starsFor } from '../golfcourse.js';
 import { rand, pick, label, drawEmoji, confetti, updateParticles, drawParticles, roundRect, HoldButton, PARTY_COLORS, scoreX, SCORE_Y } from '../ui.js';
@@ -154,8 +154,11 @@ export class GolfGame {
       size = Math.max(size, Math.hypot((lh.x + rh.x) / 2 - sx, (lh.y + rh.y) / 2 - sy) * 0.8);
     } else if (this.size) size = this.size;
     this.size = this.sizeOf === this.turn && this.size ? mix(this.size, size, 0.06) : size;
+    // How side-on the player is (0 facing the TV, 1 side-on), from how narrow the shoulders look.
+    const side = clamp((0.7 - Math.hypot(ls.x - rs.x, ls.y - rs.y) / Math.max(1, this.size)) / 0.4, 0, 1);
+    this.sideOn = this.sizeOf === this.turn ? mix(this.sideOn ?? side, side, 0.06) : side;
     this.sizeOf = this.turn;
-    const hand = (i) => { if (P[i].visibility < 0.3 || this.size < 5) return null; const p = at(i); return { x: (p.x - sx) / this.size, y: (p.y - sy) / this.size }; };
+    const hand = (i) => { if (P[i].visibility < 0.3 || this.size < 5) return null; const p = at(i); return { x: (p.x - sx) / this.size, y: (p.y - sy) / this.size, visibility: P[i].visibility }; };
     return { left: hand(LM.LEFT_WRIST), right: hand(LM.RIGHT_WRIST) };
   }
 
@@ -169,8 +172,12 @@ export class GolfGame {
     // How far up the hands are, for the fox to copy.
     const ys = [hands.left, hands.right].filter(Boolean).map((p) => p.y);
     if (ys.length) this.lift = mix(this.lift, spot.up ? clamp((1.3 - Math.min(...ys)) / 1.7, putt ? 0.15 : 0, putt ? 0.35 : 1) : 0, 0.5);
-    const swing = spot.feed(hands, pose.time);
-    if (swing) { this.lastSwing = swing.speed; return swing.force; }
+    // On the green a proper swing counts too, for a player who doesn't stand still for a putt.
+    const swing = spot.feed(hands, pose.time) || (putt ? this.full.feed(hands, pose.time) : null);
+    if (swing) { this.lastSwing = swing.speed;
+      // Side-on, part of the swing is towards the camera and can't be seen, so big shots get some help.
+      return putt ? swing.force : golfForce(swing.speed * (1 + 0.3 * this.sideOn));
+    }
     // Standing to one side turns the shot a little. It holds still during the backswing.
     if (!spot.up && this.phase === 'aim') {
       const x = (pose.points[LM.LEFT_SHOULDER].x + pose.points[LM.RIGHT_SHOULDER].x) / 2 - 0.5, side = Math.sign(x) * Math.max(0, Math.abs(x) - 0.07);

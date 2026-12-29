@@ -187,7 +187,7 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/scenes/sounds.js`: Sounds (picture list at the top of the file)
 - `src/scenes/bowling.js`: Bowling
 - `src/scenes/golf.js`: Golf
-- `src/golfswing.js`: spots a golf swing or a putt from the hands
+- `src/golfswing.js`: spots a golf swing or a putt from the hands, including side-on swings that stay on one side of the body
 - `src/golfcourse.js`: the golf holes, and how the ball flies, bounces and rolls
 - `src/golfworld.js`: draws the holes and the silly things in 3D
 - `src/clubs.js`: the golf clubs, what each does and how it looks
