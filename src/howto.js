@@ -8,6 +8,7 @@ import { FONT, INK } from './theme.js';
 import { say } from './speech.js';
 import { drawFox, drawRaccoon } from './cast.js';
 import { drawEmoji, roundRect } from './ui.js';
+import { CLUBS, drawClub } from './clubs.js';
 
 export const HOWTO = {
   fruit: { text: ['Swipe the', 'fruit!'], say: 'Swipe the fruit with your hands!', demo: 'swipe' },
@@ -20,6 +21,7 @@ export const HOWTO = {
   sounds: { text: ['Carry the', 'picture!'], say: "Let's find first sounds! Carry the right picture to the letter.", demo: 'carry', prop: '🐝' },
   bowling: { text: ['Swing your', 'arm up!'], say: 'Stand where you want to aim, then swing your arm up!', demo: 'bowl' },
   balloon: { text: ['Bop it', 'up!'], say: 'Bop the balloon and keep it in the air!', demo: 'bop' },
+  golf: { text: ['Swing like', 'a golfer!'], say: 'Pick a course! Stand like a golfer, hands together, and swing!', demo: 'golf' },
   freeze: { text: ['Dance, then', 'freeze!'], say: 'Dance to the music! When it stops, freeze!', demo: 'freeze' },
 };
 
@@ -80,6 +82,13 @@ const DEMOS = {
     const c = (t % 1.5) / 1.5, up = Math.sin(c * Math.PI), hit = Math.max(0, 1 - Math.min(c, 1 - c) * 6);
     return { pose: [left(REST), mix([120, -130], [140, -225], hit)], mood: 'joy', props: [['🎈', 150, -275 - up * 90, 42]] };
   },
+  golf(t) {
+    // Both paws on the club: back, a pause, and through.
+    const c = t % 2.4, back = smooth(c / 0.8), through = smooth((c - 1.05) / 0.22), a = (-0.45 - 1.9 * back) + through * 4.4, gone = Math.max(0, c - 1.15);
+    const paw = [-Math.sin(a) * 105, -110 + Math.cos(a) * 80];
+    return { pose: [[paw[0] - 10, paw[1]], [paw[0] + 10, paw[1]]], mood: gone ? 'joy' : 'happy', club: [paw[0], paw[1], a],
+      props: [['⚪', 125 + gone * 330, -12 - gone * 420, 11, 1 - gone * 1.6]] };
+  },
   freeze(t) {
     const c = t % 4.4, still = c > 2.4;
     const hop = still ? 0.5 : c;
@@ -107,6 +116,7 @@ export function drawHowTo(ctx, app, now, since) {
   const x = w * 0.17 - (1 - enter) * w * 0.35, y = h * 0.97;
 
   drawFox(ctx, x, y + (d.y || 0) * s, tall, { pose: d.pose, mood: d.mood, lean: d.lean || 0, squash: d.squash || 1, now: d.still ? 700 : now });
+  if (d.club) drawClub(ctx, CLUBS[Math.floor(t / 2.4) % CLUBS.length], x + d.club[0] * s, y + d.club[1] * s, tall * 0.36, d.club[2]);
   for (const [emoji, px, py, size, alpha = 1, half = 0] of d.props) {
     if (alpha <= 0) continue;
     ctx.save(); ctx.globalAlpha = Math.min(1, alpha);

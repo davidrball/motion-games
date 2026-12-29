@@ -289,7 +289,9 @@ export class PoseTracker {
         y: slot.filters[i][1].filter(p.y, t),
         visibility: p.visibility ?? 1,
       }));
-      slot.pose = { id: slot.id, points, time: now, hands: handPoints(points) };
+      // `raw` is the same without the smoothing, for quick movements like a golf swing.
+      const raw = slot.det.raw.map((p) => ({ x: 1 - p.x, y: p.y, visibility: p.visibility ?? 1 }));
+      slot.pose = { id: slot.id, points, raw, time: now, hands: handPoints(points) };
       slot.det = null;
     }
     if (this._badRun >= BAD_FRAMES_BEFORE_RESET && now - this._lastReset > RESET_COOLDOWN_MS) {

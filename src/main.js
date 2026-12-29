@@ -24,6 +24,7 @@ import { SpellGame } from './scenes/spell.js';
 import { NumberGame } from './scenes/numbers.js';
 import { SoundGame } from './scenes/sounds.js';
 import { BowlingGame } from './scenes/bowling.js';
+import { GolfGame } from './scenes/golf.js';
 import { BalloonGame } from './scenes/balloon.js';
 import { FreezeGame } from './scenes/freeze.js';
 import { Credits } from './scenes/credits.js';
@@ -81,6 +82,7 @@ const SCENES = {
   numbers: () => new NumberGame(app),
   sounds: () => new SoundGame(app),
   bowling: () => new BowlingGame(app),
+  golf: () => new GolfGame(app),
   balloon: () => new BalloonGame(app),
   freeze: () => new FreezeGame(app),
   check: () => new BodyCheck(app),
@@ -93,6 +95,7 @@ const sceneCache = {};
 // Hold-to-quit button in the top-left corner of every game: back to the menu.
 // It needs a longer hold than other buttons so it doesn't fire by accident.
 const quitBtn = new HoldButton({ emoji: '🏠', text: 'Quit', ...CORNER, holdMs: 1800, onSelect: () => setScene('menu') });
+app.quitBtn = quitBtn;   // so a game can tell when someone is reaching for it
 app.setScene = (name, opts) => setScene(name, opts);
 
 // Games get the "step into the box" setup first, unless the players already
@@ -257,6 +260,7 @@ addEventListener('keydown', (e) => {
   if (k === '9') return setScene('balloon');
   if (k === 'z') return setScene('freeze');
   if (k === 'a') return setScene('plane');
+  if (k === 'o') return setScene('golf');
   if (k === 'k') return setScene('stickers');
   if (k === 'b') { app.hands.reach = !app.hands.reach; localStorage.setItem('reach', app.hands.reach ? '1' : '0'); return; }
   if (k === 'v') { app.musicNote = { text: `🎵 Music: ${music.cycleLevel()}`, until: performance.now() + 1500 }; return; }

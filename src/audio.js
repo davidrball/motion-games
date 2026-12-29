@@ -94,6 +94,22 @@ export const sfx = {
   },
   freeze() { tone(1400, { slideTo: 2600, dur: 0.25, vol: 0.12, type: 'triangle' }); noise({ dur: 0.3, vol: 0.12, from: 6000, to: 9000, q: 2 }); },
 
+  // Golf
+  whack() { tone(1500, { slideTo: 500, dur: 0.05, vol: 0.3, type: 'square' }); noise({ dur: 0.07, vol: 0.5, from: 3500, to: 1200 }); noise({ at: 0.05, dur: 0.35, vol: 0.18, from: 1200, to: 4500 }); },
+  tock() { tone(900, { slideTo: 600, dur: 0.06, vol: 0.35, type: 'triangle' }); },
+  slap() { noise({ dur: 0.12, vol: 0.6, from: 900, to: 300, q: 0.8 }); tone(240, { slideTo: 90, dur: 0.14, vol: 0.4 }); },
+  /** The rubber chicken's squeak: up, then a long way down. */
+  squawk() { tone(520, { slideTo: 1250, dur: 0.12, vol: 0.16, type: 'sawtooth' }); tone(1250, { at: 0.12, slideTo: 380, dur: 0.38, vol: 0.18, type: 'sawtooth' }); },
+  sparkle() { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, { type: 'triangle', at: i * 0.05, dur: 0.25, vol: 0.13 })); },
+  splash() { noise({ dur: 0.5, vol: 0.5, from: 700, to: 2600, q: 0.6 }); tone(300, { at: 0.1, slideTo: 700, dur: 0.12, vol: 0.2 }); tone(420, { at: 0.28, slideTo: 900, dur: 0.1, vol: 0.14 }); },
+  moo() { tone(150, { slideTo: 205, dur: 0.3, vol: 0.2, type: 'sawtooth' }); tone(205, { at: 0.3, slideTo: 120, dur: 0.6, vol: 0.2, type: 'sawtooth' }); },
+  quack(n = 2) { for (let i = 0; i < n; i++) { tone(620, { at: i * 0.2, slideTo: 330, dur: 0.14, vol: 0.2, type: 'sawtooth' }); noise({ at: i * 0.2, dur: 0.1, vol: 0.12, from: 1500, to: 800, q: 3 }); } },
+  roar() { raspberry({ from: 130, to: 60, flutter: 46, dur: 1, vol: 0.5 }); noise({ dur: 0.9, vol: 0.3, from: 500, to: 160, q: 0.7 }); },
+  rumble(dur = 1.6) { noise({ dur, vol: 0.5, from: 70, to: 160, q: 0.6 }); tone(45, { dur, slideTo: 80, vol: 0.4, type: 'triangle' }); },
+  warble() { for (let i = 0; i < 8; i++) tone(i % 2 ? 900 : 600, { at: i * 0.18, slideTo: i % 2 ? 600 : 900, dur: 0.18, vol: 0.12 }); },
+  /** The ball rattling into the hole. */
+  cup() { [0, 0.09, 0.16].forEach((at, i) => tone(700 - i * 110, { at, slideTo: 380, dur: 0.07, vol: 0.32, type: 'triangle' })); },
+
   // Silly Dogs
   fire() { noise({ at: 0.2, dur: 1.7, vol: 0.5, from: 300, to: 900, q: 0.6 }); noise({ at: 0.2, dur: 1.4, vol: 0.25, from: 1800, to: 700, q: 0.7 }); },
   /** No two are quite alike. */

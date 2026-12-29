@@ -163,12 +163,13 @@ export function drawFox(ctx, x, y, height, { pose = 'stand', mood = 'smile', now
   ctx.restore();
 }
 
-/** The fox running away from us. `run` swings -1..1 with each stride (0 = standing). */
-export function drawFoxBack(ctx, x, y, height, { run = 0, now = 0, colors = FOX, tail = true, ...place } = {}) {
+/** The fox running away from us. `run` swings -1..1 with each stride (0 = standing); `paws` puts his paws somewhere else. */
+export function drawFoxBack(ctx, x, y, height, { run = 0, now = 0, colors = FOX, tail = true, paws = null, ...place } = {}) {
   begin(ctx, x, y, height, place);
   oval(ctx, -30, -9 - Math.max(0, run) * 26, 27, 14, colors.dark, 6);
   oval(ctx, 30, -9 - Math.max(0, -run) * 26, 27, 14, colors.dark, 6);
-  arm(ctx, -1, [-78, -66 - run * 22], colors.fur, colors.dark); arm(ctx, 1, [78, -66 + run * 22], colors.fur, colors.dark);
+  const [left, right] = paws || [[-78, -66 - run * 22], [78, -66 + run * 22]];
+  arm(ctx, -1, left, colors.fur, colors.dark); arm(ctx, 1, right, colors.fur, colors.dark);
   shape(ctx, 'M-40,-125 C-64,-80 -62,-20 -30,-15 L30,-15 C62,-20 64,-80 40,-125Z', colors.fur);
   // Head from behind: ears, no face, pale cheek tips.
   bothSides(ctx, () => {

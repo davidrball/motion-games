@@ -8,6 +8,7 @@
 import { INK } from './theme.js';
 import { FOX_COLORS, drawFoxBack, drawRaccoon } from './cast.js';
 import { sprite } from './ui.js';
+import { World3D } from './world3d.js';
 import { groundAt, forward, THERMALS, STORMS, LAND_R, CLOUD_Y } from './island.js';
 
 export const PLANE_COLORS = [{ body: '#ff5fa2', dark: '#d63a7f', trim: '#ffd23f' }, { body: '#8ac926', dark: '#5f9612', trim: '#4cc9f0' }, { body: '#9b5de5', dark: '#6f3bb5', trim: '#ff9fc8' }];
@@ -23,17 +24,13 @@ export async function createWorld() {
   return new FlightWorld(THREE);
 }
 
-class FlightWorld {
+class FlightWorld extends World3D {
   constructor(THREE) {
-    this.T = THREE;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.quality = 1;
-    this.scene = new THREE.Scene();
+    super(THREE);
     this.scene.background = new THREE.Color(SKY);
     this.scene.fog = new THREE.Fog(SKY, 70, VIEW);
     this.scene.add(new THREE.HemisphereLight('#ffffff', '#7fb069', 2.1));
     const sun = new THREE.DirectionalLight('#fff3d0', 1.9); sun.position.set(60, 90, 40); this.scene.add(sun);
-    this.spin = [];      // things that animate: (time) => void
     this.cameras = [0, 1].map(() => new THREE.PerspectiveCamera(62, 1, 0.3, VIEW + 60));
     this.land(); this.trees(); this.clouds(); this.landmarks();
     for (const t of THERMALS) this.thermal(t);
@@ -44,34 +41,6 @@ class FlightWorld {
     this.chute = this.billboard(this.paint(256, 420, (g) => drawChute(g)), 3.4, 5.6); this.chute.visible = false; this.scene.add(this.chute);
     this.items = new Map();   // game item -> mesh
     this.shapes();
-  }
-
-  // ---- helpers ----------------------------------------------------------------
-  mat(color, more = {}) { return new this.T.MeshLambertMaterial({ color, flatShading: true, ...more }); }
-  mesh(geo, material, x = 0, y = 0, z = 0) { const m = new this.T.Mesh(geo, material); m.position.set(x, y, z); return m; }
-  paint(w, h, draw) {
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    draw(c.getContext('2d'));
-    const t = new this.T.CanvasTexture(c); t.colorSpace = this.T.SRGBColorSpace;
-    return t;
-  }
-  billboard(map, w, h) {
-    const s = new this.T.Sprite(new this.T.SpriteMaterial({ map, transparent: true, alphaTest: 0.05 }));
-    s.scale.set(w, h, 1);
-    return s;
-  }
-  /** One draw call for many copies. `place(i, dummy)` sets position, scale and turn; returns an optional color. */
-  many(geo, material, n, place) {
-    const { T } = this, m = new T.InstancedMesh(geo, material, n), d = new T.Object3D(), c = new T.Color();
-    for (let i = 0; i < n; i++) {
-      d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
-      const color = place(i, d);
-      d.updateMatrix(); m.setMatrixAt(i, d.matrix);
-      if (color) m.setColorAt(i, c.set(color));
-    }
-    m.computeBoundingSphere();
-    this.scene.add(m);
-    return m;
   }
 
   // ---- scenery ------------------------------------------------------------------
@@ -318,30 +287,6 @@ class FlightWorld {
   }
 
   hidePlane(i) { const p = this.planes[i]; p.g.visible = p.shadow.visible = false; }
-
-  /** Render `n` views side by side and copy them onto the 2D stage. */
-  draw(ctx, stage, n, now) {
-    const { renderer: r } = this, t = now / 1000;
-    const scale = Math.min(1600 / stage.w, stage.canvas.width / stage.w) * this.quality;   // sharp enough for a TV, light enough for a laptop
-    const w = Math.round(stage.w * scale), h = Math.round(stage.h * scale);
-    if (this.w !== w || this.h !== h) { this.w = w; this.h = h; r.setSize(w, h, false); }
-    for (const f of this.spin) f(t);
-    r.setScissorTest(n > 1);
-    for (let i = 0; i < n; i++) {
-      const vw = w / n, cam = this.cameras[i];
-      if (cam.aspect !== vw / h) { cam.aspect = vw / h; cam.updateProjectionMatrix(); }
-      r.setViewport(i * vw, 0, vw, h); r.setScissor(i * vw, 0, vw, h);
-      r.render(this.scene, cam);
-    }
-    ctx.drawImage(r.domElement, 0, 0, stage.w, stage.h);
-  }
-
-  /** Where a point in the world is on the stage, in view `i` of `n`; `ahead` is false if it's behind the camera. */
-  toStage(stage, i, n, x, y, z) {
-    const v = new this.T.Vector3(x, y, z).applyMatrix4(this.cameras[i].matrixWorldInverse), ahead = v.z < 0;
-    v.applyMatrix4(this.cameras[i].projectionMatrix);
-    return { x: ((v.x + 1) / 2 + i) * (stage.w / n), y: ((1 - v.y) / 2) * stage.h, ahead };
-  }
 }
 
 /** The raccoon under her pink parachute, for a tall picture. */
