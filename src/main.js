@@ -25,6 +25,7 @@ import { NumberGame } from './scenes/numbers.js';
 import { SoundGame } from './scenes/sounds.js';
 import { BowlingGame } from './scenes/bowling.js';
 import { GolfGame } from './scenes/golf.js';
+import { TennisGame } from './scenes/tennis.js';
 import { BalloonGame } from './scenes/balloon.js';
 import { FreezeGame } from './scenes/freeze.js';
 import { Credits } from './scenes/credits.js';
@@ -83,6 +84,7 @@ const SCENES = {
   sounds: () => new SoundGame(app),
   bowling: () => new BowlingGame(app),
   golf: () => new GolfGame(app),
+  tennis: () => new TennisGame(app),
   balloon: () => new BalloonGame(app),
   freeze: () => new FreezeGame(app),
   check: () => new BodyCheck(app),
@@ -261,6 +263,7 @@ addEventListener('keydown', (e) => {
   if (k === 'z') return setScene('freeze');
   if (k === 'a') return setScene('plane');
   if (k === 'o') return setScene('golf');
+  if (k === 'e') return setScene('tennis');
   if (k === 'k') return setScene('stickers');
   if (k === 'b') { app.hands.reach = !app.hands.reach; localStorage.setItem('reach', app.hands.reach ? '1' : '0'); return; }
   if (k === 'v') { app.musicNote = { text: `🎵 Music: ${music.cycleLevel()}`, until: performance.now() + 1500 }; return; }
