@@ -84,9 +84,15 @@ test('a harder swing is a harder shot', () => {
   const [from, to] = SWINGS['slap shot across'], f = (s) => { const r = play(withSwing(() => ({}), 3, s, from, to), 5).shots; return Math.max(...r.map((x) => x.force)); };
   assert.ok(f(0.2) > f(0.42) + 0.2);
 });
-test('in front of the goal a small slow swing is enough', () => {
+test('in front of the goal a medium, slower swing is enough', () => {
   const r = play(withSwing(() => ({}), 3, 0.35, [0.9, 0.4], [-0.3, 0.9]), 5, { near: true });
   assert.ok(r.shots.length >= 1);
+});
+test('small arm movements never shoot, even in front of the goal', () => {
+  for (const base of [() => ({}), skateArms(0.3, 0.9, 0.7)]) for (const near of [false, true]) for (const secs of [0.15, 0.25, 0.4]) for (const len of [0.6, 0.8, 1]) {
+    const r = play(withSwing(base, 3, secs, [0.7, 0.2 - len * 0.2], [0.7 - len * 0.8, 0.2 + len * 0.4]), 5, { near });
+    assert.equal(r.shots.length, 0, `near ${near} length ${len} in ${secs}s`);
+  }
 });
 test('a hand that jumps across in one frame is not a shot', () => {
   const r = play((t) => ({ right: t > 3 && t < 3.6 ? [-1.4, 0] : [0.5, 1.2] }), 6);
