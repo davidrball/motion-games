@@ -66,6 +66,15 @@ class OneEuro {
   reset() { this.x.y = null; this.dx.y = null; this.lastT = null; this.lastX = null; }
 }
 
+/** Reject with an error named `name` if `promise` hasn't settled in `ms`. */
+function withTimeout(promise, ms, name) {
+  let timer;
+  const timeout = new Promise((_, fail) => {
+    timer = setTimeout(() => fail(Object.assign(new Error(name), { name })), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 // ---------------------------------------------------------------------------
 // Sanity check. Every game is played standing, so the line from mid-shoulders
 // down to mid-hips should point roughly down the screen. Reaching or leaning
@@ -180,9 +189,31 @@ export class PoseTracker {
     if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
     const video = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'user' };
     Object.assign(video, { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } });
-    this.stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
-    this.video.srcObject = this.stream;
-    await this.video.play();
+    // A webcam that's stuck (held by another app, or a driver that needs a
+    // replug) can leave these waiting forever with no error, so give up after
+    // a while and say so instead of sitting on "Waking up the camera…".
+    console.info('[camera] asking for', deviceId ? 'the saved camera' : 'the default camera');
+    const request = navigator.mediaDevices.getUserMedia({ video, audio: false });
+    try {
+      this.stream = await withTimeout(request, 10000, 'CameraTimeout');
+    } catch (err) {
+      // If the camera does turn up after we gave up, let it go again.
+      request.then((s) => s.getTracks().forEach((t) => t.stop()), () => {});
+      throw err;
+    }
+    try {
+      this.video.srcObject = this.stream;
+      await withTimeout(this.video.play(), 8000, 'CameraNoFrames');
+      await withTimeout(new Promise((ok) => {
+        const check = () => (this.ready ? ok() : requestAnimationFrame(check));
+        check();
+      }), 8000, 'CameraNoFrames');
+    } catch (err) {
+      this.stream.getTracks().forEach((t) => t.stop());
+      this.stream = null;
+      throw err;
+    }
+    console.info('[camera] streaming', `${this.video.videoWidth}x${this.video.videoHeight}`);
     this.slots = [];
     return this.stream;
   }
