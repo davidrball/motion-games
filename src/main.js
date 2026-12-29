@@ -20,6 +20,7 @@ import { Menu } from './scenes/menu.js';
 import { BubbleGame } from './scenes/bubbles.js';
 import { RunGame } from './scenes/run.js';
 import { PlaneGame } from './scenes/plane.js';
+import { ScubaGame } from './scenes/scuba.js';
 import { SpellGame } from './scenes/spell.js';
 import { NumberGame } from './scenes/numbers.js';
 import { SoundGame } from './scenes/sounds.js';
@@ -80,6 +81,7 @@ const SCENES = {
   bubbles: () => new BubbleGame(app),
   run: () => new RunGame(app),
   plane: () => new PlaneGame(app),
+  scuba: () => new ScubaGame(app),
   spell: () => new SpellGame(app),
   numbers: () => new NumberGame(app),
   sounds: () => new SoundGame(app),
@@ -264,6 +266,7 @@ addEventListener('keydown', (e) => {
   if (k === '9') return setScene('balloon');
   if (k === 'z') return setScene('freeze');
   if (k === 'a') return setScene('plane');
+  if (k === 'u') return setScene('scuba');
   if (k === 'o') return setScene('golf');
   if (k === 'j') return setScene('hockey');
   if (k === 'e') return setScene('tennis');
