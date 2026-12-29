@@ -47,7 +47,7 @@ export const SONGS = {
 
 /** Which song each screen plays when it opens. Games not listed get 'play'. */
 export const SCENE_SONGS = {
-  menu: 'menu', fruit: 'fruit', goalie: 'goalie', bubbles: 'bubbles', run: 'run', hockey: 'run',
+  menu: 'menu', fruit: 'fruit', goalie: 'goalie', bubbles: 'bubbles', run: 'run', hockey: 'run', scuba: 'bubbles',
   spell: 'learn', numbers: 'learn', sounds: 'learn', freeze: 'dance', credits: 'menu', check: null,
 };
 
@@ -86,7 +86,7 @@ export const TRACKS = {
 export const MUSIC_CREDIT = { artist: 'Kevin MacLeod (incompetech.com)', license: 'Licensed under Creative Commons: By Attribution 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' };
 const FOLDER_ALIASES = {
   foxrun: 'run', fox: 'run', spellit: 'spell', spelling: 'spell', number: 'numbers', sound: 'sounds',
-  freezedance: 'freeze', dance: 'freeze', balloontennis: 'balloon', minigolf: 'golf', drivingrange: 'golf', bubble: 'bubbles',
+  freezedance: 'freeze', dance: 'freeze', balloontennis: 'balloon', minigolf: 'golf', drivingrange: 'golf', scubadiving: 'scuba', diving: 'scuba', ocean: 'scuba', bubble: 'bubbles',
   fruitsplat: 'fruit', soccer: 'goalie', all: '', everything: '', any: '',
 };
 function folderKey(name) {

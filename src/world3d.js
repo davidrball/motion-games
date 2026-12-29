@@ -1,4 +1,4 @@
-// What the 3D games (Fox Flight and Golf) share: the three.js renderer, small
+// What the 3D games (Fox Flight, Golf, Hockey and Scuba) share: the three.js renderer, small
 // helpers for building things, and copying the picture onto the 2D stage.
 // three.js itself is loaded by each game, only when it is first opened.
 
@@ -11,6 +11,7 @@ export class World3D {
     this.root = null;    // new things go in here instead of the scene, if it's set
     this.spin = [];      // things that animate: (time) => void
     this.cameras = [];
+    this.beforeView = null;   // (i) => void, called just before each player's view is drawn
   }
 
   // ---- helpers ----------------------------------------------------------------
@@ -53,6 +54,7 @@ export class World3D {
       const vw = w / n, cam = this.cameras[i];
       if (cam.aspect !== vw / h) { cam.aspect = vw / h; cam.updateProjectionMatrix(); }
       r.setViewport(i * vw, 0, vw, h); r.setScissor(i * vw, 0, vw, h);
+      this.beforeView?.(i);
       r.render(this.scene, cam);
     }
     ctx.drawImage(r.domElement, 0, 0, stage.w, stage.h);

@@ -17,6 +17,7 @@ export const HOWTO = {
   bubbles: { text: ['Pop them', 'all!'], say: 'Pop the bubbles! Use your hands, your head, even your feet!', demo: 'pop' },
   run: { text: ['Jump, duck', 'and lean!'], say: 'Be the fox! Jump, duck, and lean from side to side!', demo: 'run' },
   plane: { text: ['Arms out,', 'tilt to fly!'], say: 'Put your arms out like wings! Tilt them to fly the plane!', demo: 'fly' },
+  scuba: { text: ['Swim with', 'your arms!'], say: "Let's go diving! Swim with your arms, and lean to turn! Arms up to go up!", demo: 'swim' },
   spell: { text: ['Carry the', 'letters!'], say: "Let's spell! Hold a letter and carry it to its place.", demo: 'carry', prop: '🔤' },
   numbers: { text: ['Carry the', 'answer!'], say: "Let's count! Hold the right number and carry it to the box.", demo: 'carry', prop: '🔢' },
   sounds: { text: ['Carry the', 'picture!'], say: "Let's find first sounds! Carry the right picture to the letter.", demo: 'carry', prop: '🐝' },
@@ -69,6 +70,13 @@ const DEMOS = {
     const paw = [160, -122 - lift * 90];
     const arrow = c >= 4 ? ['⬆️', 0, -400, 34] : [tilt < 0 ? '⬅️' : '➡️', tilt < 0 ? -190 : 190, -240, 34, Math.min(1, Math.abs(tilt) * 2)];
     return { pose: [left(paw), paw], lean: tilt * 0.4, y: -lift * 25, mood: 'joy', props: [arrow] };
+  },
+  swim(t) {
+    // Two breaststrokes, a lean each way, then arms up.
+    const c = t % 7.2, s = c * Math.PI * 2 / 1.2, going = c < 4.8, out = going ? 0.5 - Math.cos(s) / 2 : 0, lean = c > 2.4 && going ? Math.sin(((c - 2.4) / 2.4) * Math.PI * 2) : 0;
+    const up = going ? 0 : Math.sin(((c - 4.8) / 2.4) * Math.PI), paw = going ? [30 + out * 130, -150 - Math.sin(s) * 45] : mix([60, -130], [70, -300], smooth(up * 1.6));
+    const arrow = !going ? [['⬆️', 175, -290, 34, up * 2]] : lean ? [[lean < 0 ? '⬅️' : '➡️', lean < 0 ? -190 : 190, -240, 34, Math.min(1, Math.abs(lean) * 2)]] : [];
+    return { pose: [left(paw), paw], lean: lean * 0.3, y: -up * 30, mood: 'joy', props: [...arrow, ['🫧', 110, -300 - ((t * 60) % 90), 13, 1 - ((t * 60) % 90) / 90]] };
   },
   carry(t, prop) {
     const c = t % 2.8, k = smooth((c - 0.5) / 1.2), placed = c > 1.8;
