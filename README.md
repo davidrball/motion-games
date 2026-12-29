@@ -29,6 +29,7 @@ nothing is uploaded) turns their body into the controller.
 - **Balloon** (key `9`): balloon tennis. A slow, floaty balloon drifts down; bop it back up with your hands (or your head!). Every bop counts, and every 10 in a row gets a cheer. A hard swat sends it zooming into the ceiling. If it touches the floor it just bounces and the streak starts again. Two players get two balloons.
 - **Freeze Dance** (key `Z`): music plays and you dance; when it stops, FREEZE! The game checks that you hold still for about three seconds, then gives a star (or a giggly "Wiggly!"). Six freezes per round, and with two players each of you is checked. If it's too strict or too easy, add `?still=1.5` (easier) or `?still=0.8` (stricter) to the URL; press **D** during the game to see everyone's wiggle number.
 - **Fox Flight** (key `A`): fly the fox's little plane anywhere over a 3D island, with your arms as the wings. Hold them out and tilt to turn; raise or lower both to climb or dive. Golden rings and stars always lead on from wherever the plane is, and a big arrow points to the next one, so there's no getting lost. **Thermals** (glowing yellow columns with birds in them) carry the plane up to the stars by the clouds; **rainstorms** push it down. The strip on the left shows how high you are. The raccoon also flies ahead in her own plane trailing a **rainbow**: flying along it speeds you up, more the longer you stay on, until rainbows stream off your own wings. Catch her for five stars and a silly loop. She sometimes drifts down on a parachute with a rainbow streamer too; fly into her for three stars and a burst of speed. There's no crashing: the plane skims over the ground, and out at sea the wind turns it back. With your arms down it flies straight. Rounds are 90 seconds. Two players get a plane and half the screen each. Grown-ups: the arrow keys fly the plane for testing.
+- **Golf** (key `O`): three silly 3D courses of three holes each. Stand like a golfer (side-on or facing the TV, right- or left-handed), hands together, and swing: a harder swing makes a bigger drive. The camera chases the ball and the next shot is played from where it lands; on the green a small swing putts. Every shot is aimed for you, and stepping to the side turns it a little. Any swing gets nearer the hole, water gives the ball back on the far side, the hole is extra big and the third putt always drops. **Clubs** are down the left side: hold a hand on one to pick it (golf club, rubber chicken, floppy fish, pool noodle, magic wand), and each does something different to the ball. **Sunny Woods** has cows, a giant duck and a volcano; **Far Out** has a donut to fly through, a hungry dinosaur and aliens on the moon; **Pugzilla!** has giant pugs that blast the ball down the fairway with laser eyes and fire breath. Two players take turns with a ball each. Grown-ups: **T** hits a test shot (middling, super, gentle), **N** skips the fly-over or the hole, **Q** changes club, and the left and right arrows turn the aim. With the **D** panel open, the speed of the last swing shows on the right.
 - **Body check** (key `0`): the camera with a skeleton overlay, for setting up the room.
 
 On Mac/Linux run `python3 serve.py` instead.
@@ -45,6 +46,7 @@ Two characters run through the whole game. The **fox** (Dad) is the helper: he g
 | Fox Run | Runs ahead with the stars, dropping them | Follow her for the stars, then catch her for three more |
 | Fox Flight | Lands on a wing and makes the plane lean | Wiggle your arms; she floats off on a parachute and leaves a trail of stars |
 | Bowling | Dances in front of the pins (frames 2 and 4) | Bowl her over and all the pins go down |
+| Golf | Runs off with the ball (once a round) | Swing, and she drops it nearer the hole |
 | Balloon | Dangles from the balloon's string | Bop the balloon three times |
 | Freeze Dance | Pulls faces in every second freeze | Don't laugh! |
 | Spell It, Numbers, Sounds | Hugs one of the tiles, picked at random (twice a round) | Tickle her and she gives it back |
@@ -75,7 +77,7 @@ Grown-ups can click any round button, on the menu or in a game, and it presses s
 
 ## Swing power
 
-Bowling and Balloon feel how hard you swing, and Fruit Splat and Goalie make a bigger splash for it. It's measured against the player's own body size, so a small player at the back of the room can hit as hard as a grown-up. Press **D** to see the fastest swing of the last two seconds. If "super" is too hard to reach, add `?swing=12` to the address; if it happens all the time, try `?swing=20` (normal is 16).
+Bowling and Balloon feel how hard you swing, and Fruit Splat and Goalie make a bigger splash for it. It's measured against the player's own body size, so a small player at the back of the room can hit as hard as a grown-up. Press **D** to see the fastest swing of the last two seconds. Golf measures its own way (from the unsmoothed camera points, over the whole downswing) but the same setting below changes it too. If "super" is too hard to reach, add `?swing=12` to the address; if it happens all the time, try `?swing=20` (normal is 16).
 
 ## Two players
 
@@ -123,6 +125,7 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | 9 | Balloon |
 | Z | Freeze Dance |
 | A | Fox Flight |
+| O | Golf |
 | K | Sticker book (← → turn pages) |
 | P | Switch between 1 and 2 players |
 | V | Music volume: off / quiet / normal / loud |
@@ -183,13 +186,19 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/scenes/numbers.js`: Numbers
 - `src/scenes/sounds.js`: Sounds (picture list at the top of the file)
 - `src/scenes/bowling.js`: Bowling
+- `src/scenes/golf.js`: Golf
+- `src/golfswing.js`: spots a golf swing or a putt from the hands
+- `src/golfcourse.js`: the golf holes, and how the ball flies, bounces and rolls
+- `src/golfworld.js`: draws the holes and the silly things in 3D
+- `src/clubs.js`: the golf clubs, what each does and how it looks
+- `src/world3d.js`: the 3D setup shared by Golf and Fox Flight
 - `src/scenes/balloon.js`: Balloon (balloon tennis)
 - `src/scenes/freeze.js`: Freeze Dance (uses the shared music player when there is one, else a small built-in beat)
 - `src/photo.js`: action photos and the end-of-round screen
 - `src/dogs.js`, `src/dog-worker.js`, `src/dogface.js`: find the dogs and their faces
 - `src/dogshow.js`: the silly dog tricks
 - `src/scenes/bodycheck.js`: skeleton view
-- `vendor/three/`: `three` 0.188.0 for the 3D in Fox Flight (MIT); only loaded when that game is opened
+- `vendor/three/`: `three` 0.188.0 for the 3D in Fox Flight and Golf (MIT); only loaded when one of them is opened
 - `vendor/mediapipe/`: `@mediapipe/tasks-vision` 1.3.0 (Apache 2.0)
 - `models/`: MediaPipe pose landmarker models (`lite`, `full` and `heavy`)
 - `models/dog_*`: dog finder and dog face models (see `models/DOG_MODELS.md`)
@@ -204,3 +213,4 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 5. ✅ Reach zone for the screen edges; Fox Run replaces Jump & Duck
 6. ✅ Bowling, balloon tennis, freeze dance
 7. ✅ Fox Flight: tilt your arms to fly a plane, now over a full 3D island
+8. ✅ Golf: three 3D courses, with silly clubs and giant pugs

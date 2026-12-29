@@ -4,6 +4,7 @@
 
 import { FONT, INK } from './theme.js';
 import { drawFoxHead, drawRaccoonHead, star } from './cast.js';
+import { CLUB_ICONS } from './clubs.js';
 
 const WHITE = '#fffdf6';
 const LINE = 0.13;
@@ -44,6 +45,7 @@ function note(g) {
 }
 
 export const ICONS = {
+  ...CLUB_ICONS,
   '🦊': (g) => drawFoxHead(g, 0, 0, 0.95),
   '🦝': (g) => drawRaccoonHead(g, 0, 0, 0.95),
   '🏠': (g) => { solid(g, 'M0,-0.75 L0.82,-0.05 L0.58,-0.05 L0.58,0.68 L-0.58,0.68 L-0.58,-0.05 L-0.82,-0.05 Z'); solid(g, 'M-0.17,0.68 L-0.17,0.2 L0.17,0.2 L0.17,0.68 Z', '#ffd23f'); },

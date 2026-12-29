@@ -28,6 +28,7 @@ export const CATEGORIES = [
   ] },
   { id: 'sports', emoji: '🏆', text: 'Sports', color: '#4cc9f0', x: 0.85, y: 0.45, games: [
     ['⚽', 'Goalie', '#4cc9f0', 'goalie'],
+    ['⛳', 'Golf', '#8ac926', 'golf'],
     ['🎳', 'Bowling', '#4cc9f0', 'bowling'],
     ['🎈', 'Balloon', '#ff5fa2', 'balloon'],
   ] },
