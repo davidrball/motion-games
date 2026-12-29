@@ -47,7 +47,7 @@ export const SONGS = {
 
 /** Which song each screen plays when it opens. Games not listed get 'play'. */
 export const SCENE_SONGS = {
-  menu: 'menu', fruit: 'fruit', goalie: 'goalie', bubbles: 'bubbles', run: 'run',
+  menu: 'menu', fruit: 'fruit', goalie: 'goalie', bubbles: 'bubbles', run: 'run', hockey: 'run',
   spell: 'learn', numbers: 'learn', sounds: 'learn', freeze: 'dance', credits: 'menu', check: null,
 };
 

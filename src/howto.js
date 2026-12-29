@@ -22,6 +22,7 @@ export const HOWTO = {
   bowling: { text: ['Swing your', 'arm up!'], say: 'Stand where you want to aim, then swing your arm up!', demo: 'bowl' },
   balloon: { text: ['Bop it', 'up!'], say: 'Bop the balloon and keep it in the air!', demo: 'bop' },
   golf: { text: ['Swing like', 'a golfer!'], say: 'Pick a course! Stand like a golfer, hands together, and swing!', demo: 'golf' },
+  hockey: { text: ['Skate side to', 'side, shoot!'], say: 'Skate! Rock from side to side to go. Then swing your arm to shoot!', demo: 'skate' },
   freeze: { text: ['Dance, then', 'freeze!'], say: 'Dance to the music! When it stops, freeze!', demo: 'freeze' },
 };
 
@@ -88,6 +89,13 @@ const DEMOS = {
     const paw = [-Math.sin(a) * 105, -110 + Math.cos(a) * 80];
     return { pose: [[paw[0] - 10, paw[1]], [paw[0] + 10, paw[1]]], mood: gone ? 'joy' : 'happy', club: [paw[0], paw[1], a],
       props: [['⚪', 125 + gone * 330, -12 - gone * 420, 11, 1 - gone * 1.6]] };
+  },
+  skate(t) {
+    // Three rocking strides, then a big swing.
+    const c = t % 4.2, going = c < 2.8, s = going ? Math.sin(c * Math.PI * 2 / 1.4) : 0, k = smooth((c - 3.1) / 0.2), gone = Math.max(0, c - 3.2);
+    const paw = going ? [75 + s * 25, -85] : mix([150, -230], [-40, -70], k);
+    return { pose: [going ? [-75 + s * 25, -85] : left(REST), paw], lean: s * 0.24, squash: going ? 1 - Math.abs(s) * 0.12 : 1, mood: gone ? 'joy' : 'happy',
+      props: [['🏒', paw[0] + 14, paw[1] + 8, 48, 1], ...(going ? [[s < 0 ? '⬅️' : '➡️', s < 0 ? -185 : 185, -230, 32, Math.min(1, Math.abs(s) * 2)]] : [['⚫', 60 + gone * 300, -14 - gone * 380, 13, 1 - gone * 1.4]])] };
   },
   freeze(t) {
     const c = t % 4.4, still = c > 2.4;

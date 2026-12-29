@@ -30,6 +30,7 @@ nothing is uploaded) turns their body into the controller.
 - **Freeze Dance** (key `Z`): music plays and you dance; when it stops, FREEZE! The game checks that you hold still for about three seconds, then gives a star (or a giggly "Wiggly!"). Six freezes per round, and with two players each of you is checked. If it's too strict or too easy, add `?still=1.5` (easier) or `?still=0.8` (stricter) to the URL; press **D** during the game to see everyone's wiggle number.
 - **Fox Flight** (key `A`): fly the fox's little plane anywhere over a 3D island, with your arms as the wings. Hold them out and tilt to turn; raise or lower both to climb or dive. Golden rings and stars always lead on from wherever the plane is, and a big arrow points to the next one, so there's no getting lost. **Thermals** (glowing yellow columns with birds in them) carry the plane up to the stars by the clouds; **rainstorms** push it down. The strip on the left shows how high you are. The raccoon also flies ahead in her own plane trailing a **rainbow**: flying along it speeds you up, more the longer you stay on, until rainbows stream off your own wings. Catch her for five stars and a silly loop. She sometimes drifts down on a parachute with a rainbow streamer too; fly into her for three stars and a burst of speed. There's no crashing: the plane skims over the ground, and out at sea the wind turns it back. With your arms down it flies straight. Rounds are 90 seconds. Two players get a plane and half the screen each. Grown-ups: the arrow keys fly the plane for testing.
 - **Golf** (key `O`): three silly 3D courses of three holes each. Stand like a golfer (side-on or facing the TV, right- or left-handed), hands together, and swing: a harder swing makes a bigger drive. The camera chases the ball and the next shot is played from where it lands; on the green a small swing putts. Every shot is aimed for you, and stepping to the side turns it a little. Any swing gets nearer the hole, water gives the ball back on the far side, the hole is extra big and the third putt always drops. **Clubs** are down the left side: hold a hand on one to pick it (golf club, rubber chicken, floppy fish, pool noodle, magic wand), and each does something different to the ball. **Sunny Woods** has cows, a giant duck and a volcano; **Far Out** has a donut to fly through, a hungry dinosaur and aliens on the moon; **Pugzilla!** has giant pugs that blast the ball down the fairway with laser eyes and fire breath. Two players take turns with a ball each. Grown-ups: **T** hits a test shot (middling, super, gentle), **N** skips the fly-over or the hole, **Q** changes club, and the left and right arrows turn the aim. With the **D** panel open, the speed of the last swing shows on the right.
+- **Hockey** (key `J`): a breakaway, just you and the goalie. **Rock from side to side like a skater** to go faster (leaning and bending your knees count too), stand a bit to one side to steer, and **swing an arm to shoot**, from anywhere on the ice. Pick up stars on the way, burst through snowmen, bump penguins and ride the speed arrows. Five goalies take their turns: Penguin Pete, the raccoon, an octopus, Pugzilla (he fills the whole goal) and the Runaway Goal, which the raccoon drives from side to side. Every shot goes at the net by itself. A saved puck comes straight back, the third shot always goes in, and a super-hard shot knocks the goalie into the net. The fox always glides along a little, so nobody gets stuck. Fewer shots and long shots earn more stars, and every turn has a different stick. Two players take turns, three goalies each. Grown-ups: the up arrow skates, left and right steer, **T** shoots (middling, super, gentle) and **N** skips ahead. With the **D** panel open, the skating pace and the speed of the last shot show on the right.
 - **Body check** (key `0`): the camera with a skeleton overlay, for setting up the room.
 
 On Mac/Linux run `python3 serve.py` instead.
@@ -47,6 +48,7 @@ Two characters run through the whole game. The **fox** (Dad) is the helper: he g
 | Fox Flight | Lands on a wing and makes the plane lean | Wiggle your arms; she floats off on a parachute and leaves a trail of stars |
 | Bowling | Dances in front of the pins (frames 2 and 4) | Bowl her over and all the pins go down |
 | Golf | Runs off with the ball (once a round) | Swing, and she drops it nearer the hole |
+| Hockey | Plays in goal, then drives the goal away | Shoot! |
 | Balloon | Dangles from the balloon's string | Bop the balloon three times |
 | Freeze Dance | Pulls faces in every second freeze | Don't laugh! |
 | Spell It, Numbers, Sounds | Hugs one of the tiles, picked at random (twice a round) | Tickle her and she gives it back |
@@ -126,6 +128,7 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | Z | Freeze Dance |
 | A | Fox Flight |
 | O | Golf |
+| J | Hockey |
 | K | Sticker book (← → turn pages) |
 | P | Switch between 1 and 2 players |
 | V | Music volume: off / quiet / normal / loud |
@@ -191,6 +194,10 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/golfcourse.js`: the golf holes, and how the ball flies, bounces and rolls
 - `src/golfworld.js`: draws the holes and the silly things in 3D
 - `src/clubs.js`: the golf clubs, what each does and how it looks
+- `src/scenes/hockey.js`: Hockey
+- `src/skating.js`: turns side-to-side movement into skating, and tells a shot from the arms swinging along
+- `src/hockeyrink.js`: how the fox skates, how the puck flies and how each goalie plays
+- `src/hockeyworld.js`: draws the rink, the crowd and the goalies in 3D
 - `src/world3d.js`: the 3D setup shared by Golf and Fox Flight
 - `src/scenes/balloon.js`: Balloon (balloon tennis)
 - `src/scenes/freeze.js`: Freeze Dance (uses the shared music player when there is one, else a small built-in beat)
@@ -214,3 +221,4 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 6. ✅ Bowling, balloon tennis, freeze dance
 7. ✅ Fox Flight: tilt your arms to fly a plane, now over a full 3D island
 8. ✅ Golf: three 3D courses, with silly clubs and giant pugs
+9. ✅ Hockey: skate a breakaway and beat five silly goalies
