@@ -358,7 +358,7 @@ export class GolfGame {
     this.newBest = this.score > this.best;
     if (this.newBest) { this.best = this.score; localStorage.setItem('golf.best', String(this.best)); }
     this.app.stickers.roundOver('golf', { score: this.score, longest: this.longest, birdies: this.birdies, silly: this.silly, clubs: this.used.size });
-    this.startBtns.forEach((b, i) => { b.reset(); b.x = 0.36 + i * 0.15; b.y = 0.8; b.holdMs = 1600;   // low down and a longer hold, so tired arms don't start a new round
+    this.startBtns.forEach((b, i) => { b.reset(); b.x = 0.36 + i * 0.15; b.y = 0.74; b.holdMs = 1600;   // low down and a longer hold, so tired arms don't start a new round
     });
     sfx.fanfare(); confetti(this.particles, this.stage);
     this.photo = this.app.photos.pick();
