@@ -26,8 +26,10 @@ export const CATEGORIES = [
     ['✈️', 'Fly', '#8ac926', 'plane'],
     ['💃', 'Freeze', '#9b5de5', 'freeze'],
   ] },
-  { id: 'sports', emoji: '🏆', text: 'Sports', color: '#4cc9f0', x: 0.85, y: 0.45, slots: [[0.1, 0.75], [0.3, 0.25], [0.5, 0.25], [0.7, 0.25], [0.9, 0.75]], games: [
+  { id: 'sports', emoji: '🏆', text: 'Sports', color: '#4cc9f0', x: 0.85, y: 0.45,
+    slots: [[0.1, 0.75], [0.3, 0.25], [0.5, 0.25], [0.7, 0.25], [0.9, 0.75], [0.1, 0.45]], games: [
     ['⚽', 'Goalie', '#4cc9f0', 'goalie'],
+    ['🎾', 'Tennis', '#ffd23f', 'tennis'],
     ['⛳', 'Golf', '#8ac926', 'golf'],
     ['🎳', 'Bowling', '#4cc9f0', 'bowling'],
     ['🎈', 'Balloon', '#ff5fa2', 'balloon'],
@@ -37,6 +39,7 @@ export const CATEGORIES = [
 
 // Where the games go on a category screen. Low corners and high middle, all
 // clear of the body's resting spot (bottom middle) and of the category buttons.
+// A category can have its own `slots` when these would sit on its button.
 const SLOTS = {
   3: [[0.12, 0.75], [0.5, 0.26], [0.88, 0.75]],
   5: [[0.1, 0.75], [0.3, 0.25], [0.7, 0.25], [0.91, 0.36], [0.9, 0.78]],

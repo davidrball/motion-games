@@ -9,6 +9,7 @@ import { say } from './speech.js';
 import { drawFox, drawRaccoon } from './cast.js';
 import { drawEmoji, roundRect } from './ui.js';
 import { CLUBS, drawClub } from './clubs.js';
+import { drawRacket } from './scenes/tennis.js';
 
 export const HOWTO = {
   fruit: { text: ['Swipe the', 'fruit!'], say: 'Swipe the fruit with your hands!', demo: 'swipe' },
@@ -23,6 +24,7 @@ export const HOWTO = {
   balloon: { text: ['Bop it', 'up!'], say: 'Bop the balloon and keep it in the air!', demo: 'bop' },
   golf: { text: ['Swing like', 'a golfer!'], say: 'Pick a course! Stand like a golfer, hands together, and swing!', demo: 'golf' },
   hockey: { text: ['Skate side to', 'side, shoot!'], say: 'Skate! Rock from side to side to go. Then swing your arm to shoot!', demo: 'skate' },
+  tennis: { text: ['Swing at', 'the ball!'], say: 'Play tennis with the fox! When the ball bounces, swing your arm!', demo: 'tennis' },
   freeze: { text: ['Dance, then', 'freeze!'], say: 'Dance to the music! When it stops, freeze!', demo: 'freeze' },
 };
 
@@ -97,6 +99,12 @@ const DEMOS = {
     return { pose: [going ? [-75 + s * 25, -85] : left(REST), paw], lean: s * 0.24, squash: going ? 1 - Math.abs(s) * 0.12 : 1, mood: gone ? 'joy' : 'happy',
       props: [['🏒', paw[0] + 14, paw[1] + 8, 48, 1], ...(going ? [[s < 0 ? '⬅️' : '➡️', s < 0 ? -185 : 185, -230, 32, Math.min(1, Math.abs(s) * 2)]] : [['⚫', 60 + gone * 300, -14 - gone * 380, 13, 1 - gone * 1.4]])] };
   },
+  tennis(t) {
+    const c = t % 1.8, k = smooth((c - 0.6) / 0.22), back = smooth((c - 1.2) / 0.5), gone = Math.max(0, c - 0.72);
+    const paw = mix([150, -70], [70, -190], k * (1 - back));
+    const ball = gone ? [185 - gone * 60, -150 - gone * 260, 30 - gone * 16, 1 - gone * 1.4] : [185 + (0.72 - c) * 90, -150 + Math.abs(Math.sin((0.72 - c) * 4.4)) * 90 - (0.72 - c) * 40, 30, 1];
+    return { pose: [left(REST), paw], mood: gone ? 'joy' : 'happy', racket: [paw[0], paw[1], -1.4 - 2.1 * k * (1 - back)], props: [['🟡', ...ball]] };
+  },
   freeze(t) {
     const c = t % 4.4, still = c > 2.4;
     const hop = still ? 0.5 : c;
@@ -125,6 +133,7 @@ export function drawHowTo(ctx, app, now, since) {
 
   drawFox(ctx, x, y + (d.y || 0) * s, tall, { pose: d.pose, mood: d.mood, lean: d.lean || 0, squash: d.squash || 1, now: d.still ? 700 : now });
   if (d.club) drawClub(ctx, CLUBS[Math.floor(t / 2.4) % CLUBS.length], x + d.club[0] * s, y + d.club[1] * s, tall * 0.36, d.club[2]);
+  if (d.racket) drawRacket(ctx, x + d.racket[0] * s, y + d.racket[1] * s, tall * 0.42, d.racket[2], '#ff5fa2');
   for (const [emoji, px, py, size, alpha = 1, half = 0] of d.props) {
     if (alpha <= 0) continue;
     ctx.save(); ctx.globalAlpha = Math.min(1, alpha);

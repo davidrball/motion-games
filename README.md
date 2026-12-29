@@ -27,6 +27,7 @@ nothing is uploaded) turns their body into the controller.
 - **Sounds** (key `7`): a big letter and "What starts with B? Buh, buh." Picture cards sit around the edges; carry the one that starts with that sound to the letter. It says each picture's name when picked up, and explains wrong ones ("Cat starts with C. Try another one!"). Six per round.
 - **Bowling** (key `8`): stand where you want to aim (the ball follows you left and right), then swing an arm up fast to roll it. A harder swing rolls it faster and scatters more pins, and a really hard one sets the ball on fire; a gentle swing still works. Bumpers are always on, the ball and pins are big, and there are five frames of two rolls. With two players you take turns, one frame each. Grown-ups: **T** rolls the ball for testing (gentle, then strong, then super).
 - **Balloon** (key `9`): balloon tennis. A slow, floaty balloon drifts down; bop it back up with your hands (or your head!). Every bop counts, and every 10 in a row gets a cheer. A hard swat sends it zooming into the ceiling. If it touches the floor it just bounces and the streak starts again. Two players get two balloons.
+- **Tennis** (key `E`): rally with the fox. He hits the ball over the net, it bounces, and a swing of either arm hits it back; the ring around the target turns green when it's time to swing. Once the ball has bounced, any swing counts, with either hand and on either side, and simply holding the racket in the way works too. The first ball of a round, and the next one after two misses, hangs in the air and waits for the swing. Each hit in a row makes the ball a little quicker, and every five in a row wins a sillier racket (rubber chicken, floppy fish, pool noodle, magic wand). A miss just starts the count again. Harder swings hit harder. Two players take turns to hit. Grown-ups: **T** hits the next ball for testing (strong, then super, then gentle), and with the **D** panel open the speed of the last swing shows on the right.
 - **Freeze Dance** (key `Z`): music plays and you dance; when it stops, FREEZE! The game checks that you hold still for about three seconds, then gives a star (or a giggly "Wiggly!"). Six freezes per round, and with two players each of you is checked. If it's too strict or too easy, add `?still=1.5` (easier) or `?still=0.8` (stricter) to the URL; press **D** during the game to see everyone's wiggle number.
 - **Fox Flight** (key `A`): fly the fox's little plane anywhere over a 3D island, with your arms as the wings. Hold them out and tilt to turn; raise or lower both to climb or dive. Golden rings and stars always lead on from wherever the plane is, and a big arrow points to the next one, so there's no getting lost. **Thermals** (glowing yellow columns with birds in them) carry the plane up to the stars by the clouds; **rainstorms** push it down. The strip on the left shows how high you are. The raccoon also flies ahead in her own plane trailing a **rainbow**: flying along it speeds you up, more the longer you stay on, until rainbows stream off your own wings. Catch her for five stars and a silly loop. She sometimes drifts down on a parachute with a rainbow streamer too; fly into her for three stars and a burst of speed. There's no crashing: the plane skims over the ground, and out at sea the wind turns it back. With your arms down it flies straight. Rounds are 90 seconds. Two players get a plane and half the screen each. Grown-ups: the arrow keys fly the plane for testing.
 - **Golf** (key `O`): three silly 3D courses of three holes each. Stand like a golfer (side-on or facing the TV, right- or left-handed), hands together, and swing: a harder swing makes a bigger drive. The camera chases the ball and the next shot is played from where it lands; on the green a small swing putts. Every shot is aimed for you, and stepping to the side turns it a little. Any swing gets nearer the hole, water gives the ball back on the far side, the hole is extra big and the third putt always drops. **Clubs** are down the left side: hold a hand on one to pick it (golf club, rubber chicken, floppy fish, pool noodle, magic wand), and each does something different to the ball. **Sunny Woods** has cows, a giant duck and a volcano; **Far Out** has a donut to fly through, a hungry dinosaur and aliens on the moon; **Pugzilla!** has giant pugs that blast the ball down the fairway with laser eyes and fire breath. Two players take turns with a ball each. Grown-ups: **T** hits a test shot (middling, super, gentle), **N** skips the fly-over or the hole, **Q** changes club, and the left and right arrows turn the aim. With the **D** panel open, the speed of the last swing shows on the right.
@@ -50,6 +51,7 @@ Two characters run through the whole game. The **fox** (Dad) is the helper: he g
 | Golf | Runs off with the ball (once a round) | Swing, and she drops it nearer the hole |
 | Hockey | Plays in goal, then drives the goal away | Shoot! |
 | Balloon | Dangles from the balloon's string | Bop the balloon three times |
+| Tennis | Throws a tomato, a cake or a watermelon instead of the ball (twice a round) | Hit it back at her: SPLAT! |
 | Freeze Dance | Pulls faces in every second freeze | Don't laugh! |
 | Spell It, Numbers, Sounds | Hugs one of the tiles, picked at random (twice a round) | Tickle her and she gives it back |
 
@@ -129,6 +131,7 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | A | Fox Flight |
 | O | Golf |
 | J | Hockey |
+| E | Tennis |
 | K | Sticker book (← → turn pages) |
 | P | Switch between 1 and 2 players |
 | V | Music volume: off / quiet / normal / loud |
@@ -199,6 +202,8 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/hockeyrink.js`: how the fox skates, how the puck flies and how each goalie plays
 - `src/hockeyworld.js`: draws the rink, the crowd and the goalies in 3D
 - `src/world3d.js`: the 3D setup shared by Golf and Fox Flight
+- `src/scenes/tennis.js`: Tennis
+- `src/tennisswing.js`: spots a tennis swing of either hand
 - `src/scenes/balloon.js`: Balloon (balloon tennis)
 - `src/scenes/freeze.js`: Freeze Dance (uses the shared music player when there is one, else a small built-in beat)
 - `src/photo.js`: action photos and the end-of-round screen
@@ -222,3 +227,4 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 7. ✅ Fox Flight: tilt your arms to fly a plane, now over a full 3D island
 8. ✅ Golf: three 3D courses, with silly clubs and giant pugs
 9. ✅ Hockey: skate a breakaway and beat five silly goalies
+10. ✅ Tennis: rally with the fox

@@ -86,7 +86,7 @@ export const TRACKS = {
 export const MUSIC_CREDIT = { artist: 'Kevin MacLeod (incompetech.com)', license: 'Licensed under Creative Commons: By Attribution 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' };
 const FOLDER_ALIASES = {
   foxrun: 'run', fox: 'run', spellit: 'spell', spelling: 'spell', number: 'numbers', sound: 'sounds',
-  freezedance: 'freeze', dance: 'freeze', balloontennis: 'balloon', minigolf: 'golf', drivingrange: 'golf', tennis: 'balloon', bubble: 'bubbles',
+  freezedance: 'freeze', dance: 'freeze', balloontennis: 'balloon', minigolf: 'golf', drivingrange: 'golf', bubble: 'bubbles',
   fruitsplat: 'fruit', soccer: 'goalie', all: '', everything: '', any: '',
 };
 function folderKey(name) {

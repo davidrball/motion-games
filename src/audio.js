@@ -94,6 +94,9 @@ export const sfx = {
   },
   freeze() { tone(1400, { slideTo: 2600, dur: 0.25, vol: 0.12, type: 'triangle' }); noise({ dur: 0.3, vol: 0.12, from: 6000, to: 9000, q: 2 }); },
 
+  /** A tennis ball coming off the strings. */
+  pock(vol = 1) { tone(620, { slideTo: 330, dur: 0.09, vol: 0.4 * vol, type: 'triangle' }); noise({ dur: 0.05, vol: 0.3 * vol, from: 1800, to: 900 }); },
+
   // Golf
   whack() { tone(1500, { slideTo: 500, dur: 0.05, vol: 0.3, type: 'square' }); noise({ dur: 0.07, vol: 0.5, from: 3500, to: 1200 }); noise({ at: 0.05, dur: 0.35, vol: 0.18, from: 1200, to: 4500 }); },
   tock() { tone(900, { slideTo: 600, dur: 0.06, vol: 0.35, type: 'triangle' }); },
