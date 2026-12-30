@@ -125,8 +125,6 @@ export const sfx = {
   swish(force = 0.5) { noise({ dur: 0.45, vol: 0.05 + force * 0.13, from: 400, to: 900 + force * 900, q: 0.8 }); },
   monkey() { [0, 0.16, 0.32, 0.44, 0.56].forEach((at, i) => tone(i < 2 ? 420 : 620 + i * 60, { at, slideTo: i < 2 ? 520 : 980, dur: 0.12, vol: 0.14, type: 'triangle' })); },
   hiss() { noise({ dur: 0.8, vol: 0.3, from: 6500, to: 5200, q: 1.2 }); },
-  /** A fist on a big chest. */
-  thump() { tone(120, { slideTo: 55, dur: 0.14, vol: 0.55 }); noise({ dur: 0.06, vol: 0.18, from: 300, to: 150 }); },
 
   // Hockey
   /** A skate cutting across the ice; `force` 0..1 is how hard the push was. */

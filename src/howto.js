@@ -18,7 +18,7 @@ export const HOWTO = {
   run: { text: ['Jump, duck', 'and lean!'], say: 'Be the fox! Jump, duck, and lean from side to side!', demo: 'run' },
   plane: { text: ['Arms out,', 'tilt to fly!'], say: 'Put your arms out like wings! Tilt them to fly the plane!', demo: 'fly' },
   scuba: { text: ['Swim with', 'your arms!'], say: "Let's go diving! Swim with your arms, and lean to turn! Arms up to go up!", demo: 'swim' },
-  jungle: { text: ['Rock, then', 'arms up!'], say: "Let's swing on the vines! Rock from side to side. Then throw both arms up to let go!", demo: 'vine' },
+  jungle: { text: ['Run, jump,', 'grab vines!'], say: "Let's run through the jungle! Jump, duck and lean. Then grab the vines, one arm and then the other! And swim!", demo: 'vine' },
   spell: { text: ['Carry the', 'letters!'], say: "Let's spell! Hold a letter and carry it to its place.", demo: 'carry', prop: '🔤' },
   numbers: { text: ['Carry the', 'answer!'], say: "Let's count! Hold the right number and carry it to the box.", demo: 'carry', prop: '🔢' },
   sounds: { text: ['Carry the', 'picture!'], say: "Let's find first sounds! Carry the right picture to the letter.", demo: 'carry', prop: '🐝' },
@@ -80,11 +80,10 @@ const DEMOS = {
     return { pose: [left(paw), paw], lean: lean * 0.3, y: -up * 30, mood: 'joy', props: [...arrow, ['🫧', 110, -300 - ((t * 60) % 90), 13, 1 - ((t * 60) % 90) / 90]] };
   },
   vine(t) {
-    // Three rocks, each a bit bigger, then both arms up and away.
-    const c = t % 4.6, going = c < 3.2, s = going ? Math.sin(c * Math.PI * 2 / 1.6) * (0.5 + c * 0.16) : 0, up = smooth((c - 3.2) / 0.2) * (1 - smooth((c - 4.2) / 0.4));
-    const paw = mix([88 + s * 20, -75], [105, -300], up), hop = c > 3.3 ? Math.sin(Math.min(1, (c - 3.3) / 0.8) * Math.PI) * 70 : 0;
-    return { pose: [going ? [-88 + s * 20, -75] : left(paw), paw], lean: s * 0.28, y: -hop, mood: up ? 'joy' : 'happy',
-      props: up ? [['⬆️', -165, -330, 32, up], ['⬆️', 165, -330, 32, up]] : [[s < 0 ? '⬅️' : '➡️', s < 0 ? -185 : 185, -230, 32, Math.min(1, Math.abs(s) * 2)]] };
+    // A jump, then grabbing with one arm and then the other.
+    const c = t % 5, hop = c > 0.4 && c < 1 ? Math.sin(((c - 0.4) / 0.6) * Math.PI) * 60 : 0, k = smooth((c - 1.4) / 0.3) * (1 - smooth((c - 4.6) / 0.3)), s = Math.sin((c - 1.4) * Math.PI * 2 / 1.6);
+    const reach = (up) => mix([88, -75], [108, -310], k * smooth((up + 0.5) / 1)), side = s > 0 ? 1 : -1;
+    return { pose: [left(reach(-s)), reach(s)], lean: k * s * 0.08, y: -hop, mood: hop || k ? 'joy' : 'happy', props: k > 0.5 ? [['🌿', side * 122, -335, 32, Math.min(1, Math.abs(s) * 2)]] : [] };
   },
   carry(t, prop) {
     const c = t % 2.8, k = smooth((c - 0.5) / 1.2), placed = c > 1.8;
