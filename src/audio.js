@@ -113,6 +113,19 @@ export const sfx = {
   /** The ball rattling into the hole. */
   cup() { [0, 0.09, 0.16].forEach((at, i) => tone(700 - i * 110, { at, slideTo: 380, dur: 0.07, vol: 0.32, type: 'triangle' })); },
 
+  // Scuba
+  /** An arm pulling through the water; `force` 0..1 is how hard. */
+  stroke(force = 0.5) { noise({ dur: 0.35, vol: 0.12 + force * 0.14, from: 350, to: 900, q: 0.8 }); },
+  bubbles(n = 5) { for (let i = 0; i < n; i++) tone(rand(300, 560), { at: i * 0.07 + rand(0, 0.03), slideTo: rand(700, 1200), dur: 0.07, vol: 0.07 }); },
+  /** Down the hatch. */
+  gulp() { tone(520, { slideTo: 90, dur: 0.4, vol: 0.5 }); noise({ at: 0.05, dur: 0.35, vol: 0.3, from: 900, to: 200 }); tone(110, { at: 0.55, slideTo: 60, dur: 0.6, vol: 0.4, type: 'triangle' }); },
+
+  // Hockey
+  /** A skate cutting across the ice; `force` 0..1 is how hard the push was. */
+  skate(force = 0.5) { noise({ dur: 0.2 + force * 0.12, vol: 0.12 + force * 0.16, from: 5200, to: 2200, q: 0.9 }); },
+  /** The horn when there's a goal, and the crowd going wild. */
+  horn() { for (const f of [233, 294, 349]) tone(f, { type: 'sawtooth', dur: 1.1, vol: 0.12 }); noise({ at: 0.1, dur: 2.2, vol: 0.22, from: 900, to: 1700, q: 0.4 }); },
+
   // Silly Dogs
   fire() { noise({ at: 0.2, dur: 1.7, vol: 0.5, from: 300, to: 900, q: 0.6 }); noise({ at: 0.2, dur: 1.4, vol: 0.25, from: 1800, to: 700, q: 0.7 }); },
   /** No two are quite alike. */

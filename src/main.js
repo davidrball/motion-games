@@ -20,11 +20,13 @@ import { Menu } from './scenes/menu.js';
 import { BubbleGame } from './scenes/bubbles.js';
 import { RunGame } from './scenes/run.js';
 import { PlaneGame } from './scenes/plane.js';
+import { ScubaGame } from './scenes/scuba.js';
 import { SpellGame } from './scenes/spell.js';
 import { NumberGame } from './scenes/numbers.js';
 import { SoundGame } from './scenes/sounds.js';
 import { BowlingGame } from './scenes/bowling.js';
 import { GolfGame } from './scenes/golf.js';
+import { HockeyGame } from './scenes/hockey.js';
 import { TennisGame } from './scenes/tennis.js';
 import { BalloonGame } from './scenes/balloon.js';
 import { FreezeGame } from './scenes/freeze.js';
@@ -79,11 +81,13 @@ const SCENES = {
   bubbles: () => new BubbleGame(app),
   run: () => new RunGame(app),
   plane: () => new PlaneGame(app),
+  scuba: () => new ScubaGame(app),
   spell: () => new SpellGame(app),
   numbers: () => new NumberGame(app),
   sounds: () => new SoundGame(app),
   bowling: () => new BowlingGame(app),
   golf: () => new GolfGame(app),
+  hockey: () => new HockeyGame(app),
   tennis: () => new TennisGame(app),
   balloon: () => new BalloonGame(app),
   freeze: () => new FreezeGame(app),
@@ -262,7 +266,9 @@ addEventListener('keydown', (e) => {
   if (k === '9') return setScene('balloon');
   if (k === 'z') return setScene('freeze');
   if (k === 'a') return setScene('plane');
+  if (k === 'u') return setScene('scuba');
   if (k === 'o') return setScene('golf');
+  if (k === 'j') return setScene('hockey');
   if (k === 'e') return setScene('tennis');
   if (k === 'k') return setScene('stickers');
   if (k === 'b') { app.hands.reach = !app.hands.reach; localStorage.setItem('reach', app.hands.reach ? '1' : '0'); return; }
