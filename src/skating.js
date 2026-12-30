@@ -109,8 +109,8 @@ export class Skater {
 
 // ---- shooting ---------------------------------------------------------------------
 const WINDOW_MS = 420;       // a shot happens within this long
-const FAR = { length: 1.45, speed: 6 };       // out on the ice: a big, quick swing (body sizes, and body sizes per second)
-const NEAR = { length: 1.0, speed: 4 };       // stopped in front of the goal there's no skating to mix it up with
+const FAR = { length: 1.55, speed: 6 };       // out on the ice: a big, quick swing (body sizes, and body sizes per second)
+const NEAR = { length: 1.3, speed: 4.5 };     // stopped in front of the goal it can be a bit smaller, but not just a fidget
 const HABIT = 1.35;          // ...and this much quicker than the arms have been going while skating
 const HABIT_MAX = 9.5;       // but never ask for more than this
 const HABIT_MS = 3500;
