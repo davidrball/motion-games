@@ -19,6 +19,7 @@ export const HOWTO = {
   plane: { text: ['Arms out,', 'tilt to fly!'], say: 'Put your arms out like wings! Tilt them to fly the plane!', demo: 'fly' },
   scuba: { text: ['Swim with', 'your arms!'], say: "Let's go diving! Swim with your arms, and lean to turn! Arms up to go up!", demo: 'swim' },
   jungle: { text: ['Rock, then', 'arms up!'], say: "Let's swing on the vines! Rock from side to side. Then throw both arms up to let go!", demo: 'vine' },
+  playground: { text: ['Climb, jump', 'and slide!'], say: "Let's go to the playground! Climb with your arms, jump, and slide! Do what the fox does!", demo: 'climb' },
   spell: { text: ['Carry the', 'letters!'], say: "Let's spell! Hold a letter and carry it to its place.", demo: 'carry', prop: '🔤' },
   numbers: { text: ['Carry the', 'answer!'], say: "Let's count! Hold the right number and carry it to the box.", demo: 'carry', prop: '🔢' },
   sounds: { text: ['Carry the', 'picture!'], say: "Let's find first sounds! Carry the right picture to the letter.", demo: 'carry', prop: '🐝' },
@@ -85,6 +86,13 @@ const DEMOS = {
     const paw = mix([88 + s * 20, -75], [105, -300], up), hop = c > 3.3 ? Math.sin(Math.min(1, (c - 3.3) / 0.8) * Math.PI) * 70 : 0;
     return { pose: [going ? [-88 + s * 20, -75] : left(paw), paw], lean: s * 0.28, y: -hop, mood: up ? 'joy' : 'happy',
       props: up ? [['⬆️', -165, -330, 32, up], ['⬆️', 165, -330, 32, up]] : [[s < 0 ? '⬅️' : '➡️', s < 0 ? -185 : 185, -230, 32, Math.min(1, Math.abs(s) * 2)]] };
+  },
+  climb(t) {
+    // Up the ladder, one paw and then the other, a jump, and then arms out along the beam.
+    const c = t % 6.4;
+    if (c < 3.2) { const s = 0.5 - Math.cos(c * Math.PI * 2 / 1.6) / 2, up = [60, -300], low = [75, -150]; return { pose: [left(mix(low, up, 1 - s)), mix(low, up, s)], y: -c * 9, mood: 'happy', props: [['⬆️', s > 0.5 ? 165 : -165, -330, 32]] }; }
+    if (c < 4.4) { const j = Math.sin(Math.min(1, (c - 3.2) / 0.9) * Math.PI); return { pose: 'cheer', y: -j * 95, mood: 'joy', props: [['⬆️', -165, -330, 32], ['⬆️', 165, -330, 32]] }; }
+    const wob = Math.sin(c * 4), paw = [165, -125]; return { pose: [left(paw), paw], lean: wob * 0.1, mood: 'wow', props: [['⬅️', -215, -190, 28], ['➡️', 215, -190, 28]] };
   },
   carry(t, prop) {
     const c = t % 2.8, k = smooth((c - 0.5) / 1.2), placed = c > 1.8;

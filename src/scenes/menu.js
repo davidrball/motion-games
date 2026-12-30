@@ -20,14 +20,15 @@ export const CATEGORIES = [
     ['🐝', 'Sounds', '#ff9f1c', 'sounds'],
   ] },
   { id: 'fun', emoji: '🎉', text: 'Fun', color: '#ff5fa2', x: 0.5, y: 0.27,
-    slots: [[0.1, 0.75], [0.27, 0.25], [0.73, 0.25], [0.91, 0.36], [0.9, 0.78], [0.1, 0.45], [0.5, 0.25]], games: [
+    slots: [[0.1, 0.78], [0.26, 0.25], [0.74, 0.25], [0.9, 0.45], [0.9, 0.78], [0.1, 0.45], [0.42, 0.25], [0.58, 0.25]], games: [
     ['🍉', 'Fruit', '#ffd23f', 'fruit'],
     ['🫧', 'Bubbles', '#9b5de5', 'bubbles'],
     ['🦊', 'Fox Run', '#4cc9f0', 'run'],
     ['✈️', 'Fly', '#8ac926', 'plane'],
     ['💃', 'Freeze', '#9b5de5', 'freeze'],
     ['🤿', 'Scuba', '#ff9f1c', 'scuba'],
-    ['🌴', 'Jungle', '#ffd23f', 'jungle'],   // where the Fun button was, so it's `fresh` (below)
+    ['🌴', 'Jungle', '#ffd23f', 'jungle'],   // where the Fun button was, so these two are `fresh` (below)
+    ['🛝', 'Playground', '#ff5fa2', 'playground'],
   ] },
   { id: 'sports', emoji: '🏆', text: 'Sports', color: '#4cc9f0', x: 0.85, y: 0.45,
     slots: [[0.1, 0.75], [0.3, 0.25], [0.5, 0.25], [0.7, 0.25], [0.9, 0.75], [0.1, 0.45]], games: [
