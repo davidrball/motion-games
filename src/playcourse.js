@@ -75,7 +75,7 @@ export function headingAt(s) {
 export function placeAt(s, lane = 0, up = 0) {
   const p = pathAt(s), h = headingAt(s);
   let side = lane * LANE;
-  if (segAt(s).kind === 'slide') { const a = lane * 0.95; side = Math.sin(a) * PIPE; up += (1 - Math.cos(a)) * PIPE; }
+  if (segAt(s).kind === 'slide') { const a = lane * 0.72; side = Math.sin(a) * PIPE; up += (1 - Math.cos(a)) * PIPE; }
   return { x: p.x + Math.cos(h) * side, y: p.y + up, z: p.z + Math.sin(h) * side, heading: h };
 }
 

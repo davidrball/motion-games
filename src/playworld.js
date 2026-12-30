@@ -172,7 +172,7 @@ class PlayWorld extends World3D {
   }
 
   slide() {
-    const { T } = this, g = segOf('slide'), n = 150, m = 14, wide = 1.45, pos = [], col = [], idx = [], c = new T.Color(), rims = [[], []];
+    const { T } = this, g = segOf('slide'), n = 150, m = 14, wide = 1.25, pos = [], col = [], idx = [], c = new T.Color(), rims = [[], []];
     for (let i = 0; i <= n; i++) {
       const s = g.s0 + Math.min(g.len - 0.01, (i / n) * g.len), p = pathAt(s), h = headingAt(clamp(s, g.s0 + 0.8, g.s0 + g.len - 0.8));
       c.set(Math.floor(i / 5) % 2 ? '#ffd23f' : '#ffa62b');
@@ -185,7 +185,10 @@ class PlayWorld extends World3D {
     }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     this.put(geo, this.slideMat ||= new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, emissive: '#ff9f1c', emissiveIntensity: 0.16 }), 0, 0, 0);
-    for (const r of rims) this.put(new T.TubeGeometry(new T.CatmullRomCurve3(r), 200, 0.3, 7), '#ff5fa2', 0, 0, 0);
+    for (const r of rims) {
+      this.put(new T.TubeGeometry(new T.CatmullRomCurve3(r), 200, 0.3, 7), '#ff5fa2', 0, 0, 0);
+      for (const e of [r[0], r.at(-1)]) this.put(new T.SphereGeometry(0.42, 12, 9), '#ff5fa2', e.x, e.y, e.z);
+    }
   }
 
   // ---- the ball pit ----------------------------------------------------------------------------
@@ -350,13 +353,14 @@ class PlayWorld extends World3D {
     const h = seg.kind === 'slide' ? headingAt(f.s - 2) : 0, d = seg.dz ? pathAt(f.s + shot.ahead) : base;
     const ground = seg.kind === 'tramps' ? PAD + Math.max(0, f.hop - PAD) * 0.55 : base.y + (seg.kind === 'run' ? f.hop * 0.25 : f.hop * 0.4);
     const ahead = seg.kind === 'slide' ? d : { x: 0, y: seg.kind === 'deck' ? TOWER : base.y, z: p.z - shot.ahead };
-    const want = { x: base.x * 0.85 + (p.x - base.x) * 0.55 - Math.sin(h) * shot.back, y: ground + shot.up, z: p.z + Math.cos(h) * shot.back, lx: ahead.x * 0.9 + (p.x - base.x) * 0.35, ly: (seg.kind === 'slide' ? ahead.y : ground) + shot.look, lz: ahead.z };
+    const side = p.x - base.x, onSlide = seg.kind === 'slide';
+    const want = { x: base.x + side * (onSlide ? 0.8 : 0.55) - Math.sin(h) * shot.back, y: ground + shot.up, z: p.z + Math.cos(h) * shot.back, lx: onSlide ? (ahead.x + p.x) / 2 : side * 0.35, ly: (seg.kind === 'slide' ? ahead.y : ground) + shot.look, lz: ahead.z };
     if (seg.kind === 'slide' || seg.kind === 'pit') want.y = Math.max(want.y, pathAt(Math.max(segOf('slide').s0, f.s - shot.back)).y + 3);
     if (!v || v.fresh) this.views[i] = { ...want, lap: f.lap };
     else {
       if (v.lap !== f.lap) { const back = (f.lap - v.lap) * LAP_Z; v.z += back; v.lz += back; v.lap = f.lap; }
       const k = (q) => 1 - Math.exp(-dt * q);
-      for (const [a, q] of [['x', 5], ['y', 5], ['z', 9], ['lx', 4], ['ly', 5], ['lz', 6]]) v[a] += (want[a] - v[a]) * k(q);
+      for (const [a, q] of [['x', onSlide ? 11 : 5], ['y', 5], ['z', 9], ['lx', onSlide ? 8 : 4], ['ly', 5], ['lz', 6]]) v[a] += (want[a] - v[a]) * k(q);
     }
     const at = this.views[i], tun = segOf('tunnel');
     // Keep inside the caterpillar.

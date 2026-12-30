@@ -44,7 +44,7 @@ const CUES = {
   tunnel: { text: '⬇️ DUCK! ⬇️', color: '#8ac926', say: 'A caterpillar! Duck down and crawl through his tummy!' },
   ladder: { text: 'CLIMB!', color: '#ffd23f', say: 'Climb the ladder! Reach up with one hand, then the other!' },
   deck: { text: '⬆️ JUMP! ⬆️', color: '#ff9fc8', say: 'Jump on the slide!' },
-  slide: { text: 'WHEEE! ARMS UP!', color: '#ffd23f', say: 'Wheee! Put your arms up!' },
+  slide: { text: 'ARMS UP!', color: '#ffd23f', say: 'Wheee! Put your arms up!' },
   bars: { text: 'SWING!', color: '#4cc9f0', say: "Monkey bars! One hand, then the other! Don't fall in the custard!" },
   tramps: { text: '⬆️ JUMP! ⬆️', color: '#ff9fc8', say: 'Trampolines! Jump, jump, jump!' },
   beam: { text: 'ARMS OUT!', color: '#8df0ff', say: 'Arms out like an airplane! Mind the crocodiles!' },
@@ -127,7 +127,7 @@ export class PlaygroundGame {
 
   // ---- what happens on the course ----------------------------------------------------------
   /** Big words in this player's view, taking the place of any still there. */
-  popup(kid, text, color = '#ffd23f', size = 7) { this.popups = this.popups.filter((p) => p.kid && p.kid !== kid); this.popups.push({ kid, text, x: this.midOf(kid), y: this.stage.h * 0.24, size: size * (this.count > 1 ? 0.72 : 1), life: 1.4, color }); }
+  popup(kid, text, color = '#ffd23f', size = 7) { this.popups = this.popups.filter((p) => p.kid && p.kid !== kid); this.popups.push({ kid, text, x: this.midOf(kid), y: this.stage.h * (this.count > 1 ? 0.33 : 0.24), size: size * (this.count > 1 ? 0.72 : 1), life: 1.4, color }); }
   midOf(kid) { return this.stage.w * ((kid.i + 0.5) / this.count); }
   /** Explain something out loud the first time it happens in a round. */
   tell(id, words) { if (!this.told.has(id)) { this.told.add(id); say(words); } }
@@ -338,6 +338,6 @@ export class PlaygroundGame {
       const next = f.last === 'left' ? 1 : f.last === 'right' ? -1 : 1, bob = Math.sin(now / 110) * unit * 1.6;
       ctx.save(); ctx.translate(cx + next * unit * 25 * small, h * 0.42 + bob); ctx.scale(next < 0 ? -1 : 1, 1); drawEmoji(ctx, '✋', 0, 0, unit * 6.5 * small); ctx.restore();
     }
-    if (cue && !this.coping(kid) && !this.popups.some((p) => p.kid === kid && p.life > 0.5)) label(ctx, this.stage, cue.text, cx, h * 0.21, 10.5 * small * (1 + Math.sin(now / 80) * 0.05), cue.color);
+    if (cue && !this.coping(kid) && !this.popups.some((p) => p.kid === kid && p.life > 0.5)) label(ctx, this.stage, cue.text, cx, h * (n > 1 ? 0.31 : 0.21), 10.5 * small * (1 + Math.sin(now / 80) * 0.05), cue.color);
   }
 }
