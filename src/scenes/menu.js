@@ -4,8 +4,8 @@
 // (Learning, Fun, Sports), then the games in that category. Buttons sit up
 // high and out at the sides, so a kid standing still with their arms down
 // isn't touching anything. Each game screen sits where no hand can already be:
-// the games never overlap the category button you just held, so the same hand
-// can't launch a game by staying put.
+// a game that sits near the category button you just held ignores that hand until
+// it has moved away, so the same hand can't launch a game by staying put.
 import { coach } from '../coach.js';
 import { HoldButton, CORNER, label, tint, drawEmoji } from '../ui.js';
 import { music } from '../music.js';
@@ -20,13 +20,14 @@ export const CATEGORIES = [
     ['🐝', 'Sounds', '#ff9f1c', 'sounds'],
   ] },
   { id: 'fun', emoji: '🎉', text: 'Fun', color: '#ff5fa2', x: 0.5, y: 0.27,
-    slots: [[0.1, 0.75], [0.3, 0.25], [0.7, 0.25], [0.91, 0.36], [0.9, 0.78], [0.1, 0.45]], games: [
+    slots: [[0.1, 0.75], [0.27, 0.25], [0.73, 0.25], [0.91, 0.36], [0.9, 0.78], [0.1, 0.45], [0.5, 0.25]], games: [
     ['🍉', 'Fruit', '#ffd23f', 'fruit'],
     ['🫧', 'Bubbles', '#9b5de5', 'bubbles'],
     ['🦊', 'Fox Run', '#4cc9f0', 'run'],
     ['✈️', 'Fly', '#8ac926', 'plane'],
     ['💃', 'Freeze', '#9b5de5', 'freeze'],
     ['🤿', 'Scuba', '#ff9f1c', 'scuba'],
+    ['🌴', 'Jungle', '#ffd23f', 'jungle'],   // where the Fun button was, so it's `fresh` (below)
   ] },
   { id: 'sports', emoji: '🏆', text: 'Sports', color: '#4cc9f0', x: 0.85, y: 0.45,
     slots: [[0.1, 0.75], [0.3, 0.25], [0.5, 0.25], [0.7, 0.25], [0.9, 0.75], [0.1, 0.45]], games: [
@@ -63,6 +64,7 @@ export class Menu {
     for (const c of CATEGORIES) {
       const slots = c.slots || SLOTS[c.games.length];
       this.gameButtons[c.id] = c.games.map(([emoji, text, color, scene], i) => new HoldButton({ emoji, text, x: slots[i][0], y: slots[i][1], r: 9.5, color,
+        fresh: Math.hypot(slots[i][0] - c.x, slots[i][1] - c.y) < 0.2,   // the hand that just held the category doesn't count until it moves away
         onSelect: () => app.setScene(scene) }));
     }
     // Back to the categories: same corner and longer hold as the in-game Quit button.
