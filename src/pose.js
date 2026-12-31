@@ -246,7 +246,7 @@ export class PoseTracker {
     // Impossible poses (torso sideways or upside down) are dropped before
     // anything else sees them, so they can't move the lock-on anchors either.
     const aspect = v.videoWidth / v.videoHeight;
-    const seen = (result.landmarks || []).map((raw) => ({ raw, ...measure(raw) }));
+    const seen = (result.landmarks || []).map((raw, i) => ({ raw, world: result.worldLandmarks?.[i] || null, ...measure(raw) }));
     const everyone = seen.filter((d) => plausibleTorso(d.raw, aspect));
     this.rejected += seen.length - everyone.length;
     // Only re-detect when a player is missing because of it. Someone lying on
@@ -290,8 +290,9 @@ export class PoseTracker {
         visibility: p.visibility ?? 1,
       }));
       // `raw` is the same without the smoothing, for quick movements like a golf swing.
-      const raw = slot.det.raw.map((p) => ({ x: 1 - p.x, y: p.y, visibility: p.visibility ?? 1 }));
-      slot.pose = { id: slot.id, points, raw, time: now, hands: handPoints(points) };
+      const raw = slot.det.raw.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z, visibility: p.visibility ?? 1 }));
+      // `world` is MediaPipe's 3D guess in metres, not mirrored, smaller z = nearer the camera (see punch.js).
+      slot.pose = { id: slot.id, points, raw, world: slot.det.world, time: now, hands: handPoints(points) };
       slot.det = null;
     }
     if (this._badRun >= BAD_FRAMES_BEFORE_RESET && now - this._lastReset > RESET_COOLDOWN_MS) {

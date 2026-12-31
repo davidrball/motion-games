@@ -29,6 +29,7 @@ import { GolfGame } from './scenes/golf.js';
 import { HockeyGame } from './scenes/hockey.js';
 import { TennisGame } from './scenes/tennis.js';
 import { BalloonGame } from './scenes/balloon.js';
+import { BoxingTest } from './scenes/boxing.js';
 import { FreezeGame } from './scenes/freeze.js';
 import { Credits } from './scenes/credits.js';
 import { StickerBook } from './scenes/stickerbook.js';
@@ -91,6 +92,7 @@ const SCENES = {
   tennis: () => new TennisGame(app),
   balloon: () => new BalloonGame(app),
   freeze: () => new FreezeGame(app),
+  boxing: () => new BoxingTest(app),
   check: () => new BodyCheck(app),
   credits: () => new Credits(app),
   stickers: () => new StickerBook(app),
@@ -270,6 +272,7 @@ addEventListener('keydown', (e) => {
   if (k === 'o') return setScene('golf');
   if (k === 'j') return setScene('hockey');
   if (k === 'e') return setScene('tennis');
+  if (k === 'x') return setScene('boxing');
   if (k === 'k') return setScene('stickers');
   if (k === 'b') { app.hands.reach = !app.hands.reach; localStorage.setItem('reach', app.hands.reach ? '1' : '0'); return; }
   if (k === 'v') { app.musicNote = { text: `🎵 Music: ${music.cycleLevel()}`, until: performance.now() + 1500 }; return; }
