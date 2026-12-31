@@ -48,7 +48,7 @@ export const SONGS = {
 /** Which song each screen plays when it opens. Games not listed get 'play'. */
 export const SCENE_SONGS = {
   menu: 'menu', fruit: 'fruit', goalie: 'goalie', bubbles: 'bubbles', run: 'run', hockey: 'run', scuba: 'bubbles',
-  spell: 'learn', numbers: 'learn', sounds: 'learn', freeze: 'dance', credits: 'menu', check: null,
+  spell: 'learn', numbers: 'learn', sounds: 'learn', freeze: 'dance', jungle: 'dance', credits: 'menu', check: null,
 };
 
 const DRUMS = {   // k = kick, s = snare, h = hi-hat, one character per 16th note
@@ -86,7 +86,7 @@ export const TRACKS = {
 export const MUSIC_CREDIT = { artist: 'Kevin MacLeod (incompetech.com)', license: 'Licensed under Creative Commons: By Attribution 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' };
 const FOLDER_ALIASES = {
   foxrun: 'run', fox: 'run', spellit: 'spell', spelling: 'spell', number: 'numbers', sound: 'sounds',
-  freezedance: 'freeze', dance: 'freeze', balloontennis: 'balloon', minigolf: 'golf', drivingrange: 'golf', scubadiving: 'scuba', diving: 'scuba', ocean: 'scuba', bubble: 'bubbles',
+  freezedance: 'freeze', dance: 'freeze', balloontennis: 'balloon', minigolf: 'golf', drivingrange: 'golf', scubadiving: 'scuba', diving: 'scuba', ocean: 'scuba', obstaclecourse: 'playground', park: 'playground', vines: 'jungle', vineswing: 'jungle', bubble: 'bubbles',
   fruitsplat: 'fruit', soccer: 'goalie', all: '', everything: '', any: '',
 };
 function folderKey(name) {
