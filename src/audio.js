@@ -94,6 +94,9 @@ export const sfx = {
   },
   freeze() { tone(1400, { slideTo: 2600, dur: 0.25, vol: 0.12, type: 'triangle' }); noise({ dur: 0.3, vol: 0.12, from: 6000, to: 9000, q: 2 }); },
 
+  /** A soft singing bowl, for yoga: higher to breathe in, lower to breathe out. */
+  bowl(f = 396, vol = 0.1) { [[1, 1, 3.2], [2.01, 0.35, 2.2], [3.02, 0.12, 1.4]].forEach(([m, v, dur]) => tone(f * m, { dur, vol: vol * v })); },
+
   /** A tennis ball coming off the strings. */
   pock(vol = 1) { tone(620, { slideTo: 330, dur: 0.09, vol: 0.4 * vol, type: 'triangle' }); noise({ dur: 0.05, vol: 0.3 * vol, from: 1800, to: 900 }); },
 

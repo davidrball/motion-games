@@ -14,6 +14,7 @@ files small. Nothing else about them was changed.
 | run-amok.ogg | Fox Run | "Run Amok" Kevin MacLeod (incompetech.com) |
 | wallpaper.ogg | Spell It, Numbers, Sounds | "Wallpaper" Kevin MacLeod (incompetech.com) |
 | monkeys-spinning-monkeys.ogg | Freeze Dance, Jungle | "Monkeys Spinning Monkeys" Kevin MacLeod (incompetech.com) |
+| meditation-impromptu-01.ogg | Yoga | "Meditation Impromptu 01" Kevin MacLeod (incompetech.com) |
 | pixel-peeker-polka.ogg | Other games (Bowling, Balloon Tennis, ...) | "Pixel Peeker Polka - faster" Kevin MacLeod (incompetech.com) |
 
 Each track: Licensed under Creative Commons: By Attribution 4.0,
