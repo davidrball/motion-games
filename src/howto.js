@@ -18,6 +18,7 @@ export const HOWTO = {
   run: { text: ['Jump, duck', 'and lean!'], say: 'Be the fox! Jump, duck, and lean from side to side!', demo: 'run' },
   plane: { text: ['Arms out,', 'tilt to fly!'], say: 'Put your arms out like wings! Tilt them to fly the plane!', demo: 'fly' },
   scuba: { text: ['Swim with', 'your arms!'], say: "Let's go diving! Swim with your arms, and lean to turn! Arms up to go up!", demo: 'swim' },
+  jungle: { text: ['Run, jump,', 'grab vines!'], say: "Let's run through the jungle! Jump, duck and lean. Then grab the vines, one arm and then the other! And swim!", demo: 'vine' },
   spell: { text: ['Carry the', 'letters!'], say: "Let's spell! Hold a letter and carry it to its place.", demo: 'carry', prop: '🔤' },
   numbers: { text: ['Carry the', 'answer!'], say: "Let's count! Hold the right number and carry it to the box.", demo: 'carry', prop: '🔢' },
   sounds: { text: ['Carry the', 'picture!'], say: "Let's find first sounds! Carry the right picture to the letter.", demo: 'carry', prop: '🐝' },
@@ -77,6 +78,12 @@ const DEMOS = {
     const up = going ? 0 : Math.sin(((c - 4.8) / 2.4) * Math.PI), paw = going ? [30 + out * 130, -150 - Math.sin(s) * 45] : mix([60, -130], [70, -300], smooth(up * 1.6));
     const arrow = !going ? [['⬆️', 175, -290, 34, up * 2]] : lean ? [[lean < 0 ? '⬅️' : '➡️', lean < 0 ? -190 : 190, -240, 34, Math.min(1, Math.abs(lean) * 2)]] : [];
     return { pose: [left(paw), paw], lean: lean * 0.3, y: -up * 30, mood: 'joy', props: [...arrow, ['🫧', 110, -300 - ((t * 60) % 90), 13, 1 - ((t * 60) % 90) / 90]] };
+  },
+  vine(t) {
+    // A jump, then grabbing with one arm and then the other.
+    const c = t % 5, hop = c > 0.4 && c < 1 ? Math.sin(((c - 0.4) / 0.6) * Math.PI) * 60 : 0, k = smooth((c - 1.4) / 0.3) * (1 - smooth((c - 4.6) / 0.3)), s = Math.sin((c - 1.4) * Math.PI * 2 / 1.6);
+    const reach = (up) => mix([88, -75], [108, -310], k * smooth((up + 0.5) / 1)), side = s > 0 ? 1 : -1;
+    return { pose: [left(reach(-s)), reach(s)], lean: k * s * 0.08, y: -hop, mood: hop || k ? 'joy' : 'happy', props: k > 0.5 ? [['🌿', side * 122, -335, 32, Math.min(1, Math.abs(s) * 2)]] : [] };
   },
   carry(t, prop) {
     const c = t % 2.8, k = smooth((c - 0.5) / 1.2), placed = c > 1.8;

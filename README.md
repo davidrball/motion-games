@@ -31,6 +31,7 @@ nothing is uploaded) turns their body into the controller.
 - **Freeze Dance** (key `Z`): music plays and you dance; when it stops, FREEZE! The game checks that you hold still for about three seconds, then gives a star (or a giggly "Wiggly!"). Six freezes per round, and with two players each of you is checked. If it's too strict or too easy, add `?still=1.5` (easier) or `?still=0.8` (stricter) to the URL; press **D** during the game to see everyone's wiggle number.
 - **Fox Flight** (key `A`): fly the fox's little plane anywhere over a 3D island, with your arms as the wings. Hold them out and tilt to turn; raise or lower both to climb or dive. Golden rings and stars always lead on from wherever the plane is, and a big arrow points to the next one, so there's no getting lost. **Thermals** (glowing yellow columns with birds in them) carry the plane up to the stars by the clouds; **rainstorms** push it down. The strip on the left shows how high you are. The raccoon also flies ahead in her own plane trailing a **rainbow**: flying along it speeds you up, more the longer you stay on, until rainbows stream off your own wings. Catch her for five stars and a silly loop. She sometimes drifts down on a parachute with a rainbow streamer too; fly into her for three stars and a burst of speed. There's no crashing: the plane skims over the ground, and out at sea the wind turns it back. With your arms down it flies straight. Rounds are 90 seconds. Two players get a plane and half the screen each. Grown-ups: the arrow keys fly the plane for testing.
 - **Scuba** (key `U`): dive on a 3D reef by swimming with your own arms. Any strokes push the fox along (breaststroke, front crawl, doggy paddle) and more of them go faster; leaning or stepping to the side turns; both arms held up swims up, and both arms down low sinks. The fox's arms copy yours. He always drifts a little and turns gently towards the next thing by himself, so nobody gets stuck, and trails of gold coins lead on from wherever he is. **Treasure chests** have something daft inside, which he wears on his head. A giant **pug-fish** holds his breath, then burps you away in a bubble; a ticklish **octopus** squirts rainbow ink at the screen; a **whale** swallows you and blows you out of the top into the sky; **jellyfish** are trampolines. Rounds are two minutes. Two players get a fox and half the screen each. Grown-ups: the arrow keys steer and **T** swims for testing, and with the **D** panel open the swimming numbers show on the right.
+- **Jungle** (key `W`): an obstacle course the fox runs into the screen, seen from behind. He runs by himself; the player does the rest. On the forest path, **jump** over logs, **duck** under branches and **lean** round the mushrooms. Over the gorge, **grab the vines with one arm and then the other**: a glowing ring shows the next one, and it says which arm. At the cliff, **jump off** (and throw your arms up on the way down for a super dive) into the river, then **swim** with both arms, leaning past the crocodiles and through the rubber rings. An elephant squirts him back up to the top, and round it goes again, with the light changing each lap. There's no way to lose: bumps only slow him down, the wrong arm is let through the second time, and hanging on a vine too long drops him on a **hippo**, an **elephant** or a **toad**, who bounces him further along. Some vines aren't vines (a ticklish snake, a monkey's tail). Two players race side by side. For trying it with keys: arrows lean, jump and duck, and `T` grabs or swims.
 - **Golf** (key `O`): three silly 3D courses of three holes each. Stand like a golfer (side-on or facing the TV, right- or left-handed), hands together, and swing: a harder swing makes a bigger drive. The camera chases the ball and the next shot is played from where it lands; on the green a small swing putts. Every shot is aimed for you, and stepping to the side turns it a little. Any swing gets nearer the hole, water gives the ball back on the far side, the hole is extra big and the third putt always drops. **Clubs** are down the left side: hold a hand on one to pick it (golf club, rubber chicken, floppy fish, pool noodle, magic wand), and each does something different to the ball. **Sunny Woods** has cows, a giant duck and a volcano; **Far Out** has a donut to fly through, a hungry dinosaur and aliens on the moon; **Pugzilla!** has giant pugs that blast the ball down the fairway with laser eyes and fire breath. Two players take turns with a ball each. Grown-ups: **T** hits a test shot (middling, super, gentle), **N** skips the fly-over or the hole, **Q** changes club, and the left and right arrows turn the aim. With the **D** panel open, the speed of the last swing shows on the right.
 - **Hockey** (key `J`): a breakaway, just you and the goalie. **Rock from side to side like a skater** to go faster (leaning and bending your knees count too), stand a bit to one side to steer, and **swing an arm to shoot**, from anywhere on the ice. Pick up stars on the way, burst through snowmen, bump penguins and ride the speed arrows. Five goalies take their turns: Penguin Pete, the raccoon, an octopus, Pugzilla (he fills the whole goal) and the Runaway Goal, which the raccoon drives from side to side. Every shot goes at the net by itself. A saved puck comes straight back, the third shot always goes in, and a super-hard shot knocks the goalie into the net. The fox always glides along a little, so nobody gets stuck. Fewer shots and long shots earn more stars, and every turn has a different stick. Two players take turns, three goalies each. Grown-ups: the up arrow skates, left and right steer, **T** shoots (middling, super, gentle) and **N** skips ahead. With the **D** panel open, the skating pace and the speed of the last shot show on the right.
 - **Body check** (key `0`): the camera with a skeleton overlay, for setting up the room.
@@ -50,6 +51,7 @@ Two characters run through the whole game. The **fox** (Dad) is the helper: he g
 | Fox Flight | Lands on a wing and makes the plane lean | Wiggle your arms; she floats off on a parachute and leaves a trail of stars |
 | Bowling | Dances in front of the pins (frames 2 and 4) | Bowl her over and all the pins go down |
 | Scuba | Makes off with the coins in a leaky submarine (twice a round) | Swim after her; it leaks until you can catch her |
+| Jungle | Boots him off the cliff if he dithers | Jump off first |
 | Golf | Runs off with the ball (once a round) | Swing, and she drops it nearer the hole |
 | Hockey | Plays in goal, then drives the goal away | Shoot! |
 | Balloon | Dangles from the balloon's string | Bop the balloon three times |
@@ -132,6 +134,7 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | Z | Freeze Dance |
 | A | Fox Flight |
 | U | Scuba |
+| W | Jungle |
 | O | Golf |
 | J | Hockey |
 | E | Tennis |
@@ -199,6 +202,13 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/swimming.js`: turns arm strokes, leaning and arm height into swimming
 - `src/reef.js`: the shape of the reef, where everything lives and how the fox swims
 - `src/reefworld.js`: draws the reef and its creatures in 3D
+- `src/scenes/jungle.js`: Jungle
+- `src/vines.js`: the jungle's vines, and how the fox swings, flies and bounces
+- `src/jungleart.js`: draws the jungle's animals
+- `src/jungleworld.js`: the jungle in 3D
+- `src/course.js`: the jungle's obstacle course
+- `src/runmoves.js`: reads jumping, ducking, leaning and one-arm reaches
+- `src/backfox.js`: the fox from behind in 3D, and the camera that chases him
 - `src/scenes/golf.js`: Golf
 - `src/golfswing.js`: spots a golf swing or a putt from the hands, including side-on swings that stay on one side of the body
 - `src/golfcourse.js`: the golf holes, and how the ball flies, bounces and rolls
@@ -236,3 +246,4 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 9. ✅ Hockey: skate a breakaway and beat five silly goalies
 10. ✅ Tennis: rally with the fox
 11. ✅ Scuba: swim round a reef with your own arms
+12. ✅ Jungle: an obstacle course of running, vines, a cliff and a river
