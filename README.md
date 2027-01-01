@@ -35,6 +35,7 @@ nothing is uploaded) turns their body into the controller.
 - **Playground** (key `Y`): an obstacle course seen from behind the fox, who does what the player does. **Run** (lean for stars, jump the foam logs; running on the spot goes faster), **duck** through the caterpillar tunnel, **climb the ladder** by reaching up with one arm and then the other, **jump** on the slide, lean from side to side and put both arms up for "wheee", SPLASH into the ball pit, go along the **monkey bars** one arm at a time, **jump** on the trampolines for somersaults, and hold your **arms out** along the balance beam over the crocodiles. Then round again, for two minutes. If a move doesn't come he manages slowly by himself, so nobody gets stuck. Two players get a fox and half the screen each. Grown-ups: the arrow keys lean, jump and duck, and **T** does whatever move is needed next. With the **D** panel open, what the game thinks the player is doing shows on the right.
 - **Golf** (key `O`): three silly 3D courses of three holes each. Stand like a golfer (side-on or facing the TV, right- or left-handed), hands together, and swing: a harder swing makes a bigger drive. The camera chases the ball and the next shot is played from where it lands; on the green a small swing putts. Every shot is aimed for you, and stepping to the side turns it a little. Any swing gets nearer the hole, water gives the ball back on the far side, the hole is extra big and the third putt always drops. **Clubs** are down the left side: hold a hand on one to pick it (golf club, rubber chicken, floppy fish, pool noodle, magic wand), and each does something different to the ball. **Sunny Woods** has cows, a giant duck and a volcano; **Far Out** has a donut to fly through, a hungry dinosaur and aliens on the moon; **Pugzilla!** has giant pugs that blast the ball down the fairway with laser eyes and fire breath. Two players take turns with a ball each. Grown-ups: **T** hits a test shot (middling, super, gentle), **N** skips the fly-over or the hole, **Q** changes club, and the left and right arrows turn the aim. With the **D** panel open, the speed of the last swing shows on the right.
 - **Hockey** (key `J`): a breakaway, just you and the goalie. **Rock from side to side like a skater** to go faster (leaning and bending your knees count too), stand a bit to one side to steer, and **swing an arm to shoot**, from anywhere on the ice. Pick up stars on the way, burst through snowmen, bump penguins and ride the speed arrows. Five goalies take their turns: Penguin Pete, the raccoon, an octopus, Pugzilla (he fills the whole goal) and the Runaway Goal, which the raccoon drives from side to side. Every shot goes at the net by itself. A saved puck comes straight back, the third shot always goes in, and a super-hard shot knocks the goalie into the net. The fox always glides along a little, so nobody gets stuck. Fewer shots and long shots earn more stars, and every turn has a different stick. Two players take turns, three goalies each. Grown-ups: the up arrow skates, left and right steer, **T** shoots (middling, super, gentle) and **N** skips ahead. With the **D** panel open, the skating pace and the speed of the last shot show on the right.
+- **Boxing test** (key `X`, not on the menu): an experiment, not a game yet. It asks for 10 punches at the TV and 10 other moves (waving, hands up, standing still, stepping closer), and scores three ways of spotting a punch: the tracker's own **depth** guess, **hand speed** (what the other games use) and **arm shape** (an arm pointing at the camera looks short). The scores show at the end, and the body positions, never pictures, are saved in the `punchtests` folder next to `play.bat` so the detectors can be tuned on them.
 - **Body check** (key `0`): the camera with a skeleton overlay, for setting up the room.
 
 On Mac/Linux run `python3 serve.py` instead.
@@ -141,6 +142,7 @@ During each round the game grabs a few snapshots at exciting moments (a slice, a
 | O | Golf |
 | J | Hockey |
 | E | Tennis |
+| X | Boxing test |
 | K | Sticker book (← → turn pages) |
 | P | Switch between 1 and 2 players |
 | V | Music volume: off / quiet / normal / loud |
@@ -201,6 +203,8 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 - `src/scenes/numbers.js`: Numbers
 - `src/scenes/sounds.js`: Sounds (picture list at the top of the file)
 - `src/scenes/bowling.js`: Bowling
+- `src/scenes/boxing.js`: Boxing test
+- `src/punch.js`: three ways to spot a punch, compared by the Boxing test
 - `src/scenes/scuba.js`: Scuba
 - `src/swimming.js`: turns arm strokes, leaning and arm height into swimming
 - `src/reef.js`: the shape of the reef, where everything lives and how the fox swims
@@ -250,3 +254,5 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 10. ✅ Tennis: rally with the fox
 11. ✅ Scuba: swim round a reef with your own arms
 12. ✅ Jungle: an obstacle course of running, vines, a cliff and a river
+
+Parked for later: a real **Boxing** game with the raccoon holding the punching pads. See [IDEAS.md](IDEAS.md).

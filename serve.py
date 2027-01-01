@@ -22,6 +22,7 @@ _args = [a for a in sys.argv[1:] if not a.startswith("--")]
 PORT = int(_args[0]) if _args else 8765
 ROOT = Path(__file__).resolve().parent
 PHOTOS = ROOT / "photos"
+PUNCH_TESTS = ROOT / "punchtests"
 MUSIC = ROOT / "music"
 AUDIO_TYPES = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".webm"}
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
@@ -82,20 +83,37 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        """Save an end-of-round action photo to photos/."""
+        """Save an end-of-round action photo to photos/, or a Boxing test's numbers to punchtests/."""
         url = urlparse(self.path)
-        if url.path != "/photos":
+        if url.path not in ("/photos", "/punchtests"):
             return self.send_error(404)
         length = int(self.headers.get("Content-Length") or 0)
         if not 0 < length <= MAX_PHOTO_BYTES:
             return self.send_error(413)
         data = self.rfile.read(length)
+        if url.path == "/punchtests":
+            return self.save_punch_test(data)
         if not data.startswith(b"\xff\xd8"):  # JPEG only
             return self.send_error(415)
         game = re.sub(r"[^a-z0-9]", "", parse_qs(url.query).get("game", ["game"])[0].lower())[:20] or "game"
         PHOTOS.mkdir(exist_ok=True)
         name = f"{datetime.now():%Y-%m-%d_%H-%M-%S}_{game}.jpg"
         (PHOTOS / name).write_bytes(data)
+        self.send_saved(name)
+
+    def save_punch_test(self, data):
+        """Body positions and results only, no pictures. Must be a JSON object."""
+        try:
+            if not isinstance(json.loads(data), dict):
+                raise ValueError
+        except ValueError:
+            return self.send_error(415)
+        PUNCH_TESTS.mkdir(exist_ok=True)
+        name = f"{datetime.now():%Y-%m-%d_%H-%M-%S}.json"
+        (PUNCH_TESTS / name).write_bytes(data)
+        self.send_saved(name)
+
+    def send_saved(self, name):
         body = json.dumps({"file": name}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")

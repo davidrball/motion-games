@@ -2,6 +2,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 photos/
+punchtests/
 # Your own songs (see music/README.txt). Never committed.
 music/*
 !music/README.txt
