@@ -31,13 +31,14 @@ export const CATEGORIES = [
     ['🛝', 'Playground', '#ff5fa2', 'playground'],
   ] },
   { id: 'sports', emoji: '🏆', text: 'Sports', color: '#4cc9f0', x: 0.85, y: 0.45,
-    slots: [[0.1, 0.75], [0.3, 0.25], [0.5, 0.25], [0.7, 0.25], [0.9, 0.75], [0.1, 0.45]], games: [
+    slots: [[0.1, 0.75], [0.3, 0.25], [0.5, 0.25], [0.7, 0.25], [0.9, 0.75], [0.1, 0.45], [0.9, 0.45]], games: [
     ['⚽', 'Goalie', '#4cc9f0', 'goalie'],
     ['🎾', 'Tennis', '#ffd23f', 'tennis'],
     ['⛳', 'Golf', '#8ac926', 'golf'],
     ['🎳', 'Bowling', '#4cc9f0', 'bowling'],
     ['🎈', 'Balloon', '#ff5fa2', 'balloon'],
     ['🏒', 'Hockey', '#9b5de5', 'hockey'],
+    ['🧘', 'Yoga', '#ff9f1c', 'yoga'],
   ] },
 ];
 

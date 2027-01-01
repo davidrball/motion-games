@@ -30,13 +30,17 @@ const CALIB_MEMORY_MS = 10000;
  * Centre and apparent size of one raw MediaPipe detection (unmirrored 0..1
  * coordinates, as MediaPipe gives them). Size is the bigger of shoulder width
  * and 0.8x torso length, which stays steady when someone turns sideways.
+ * `floorAspect` (the picture's width / height) is for games played on the floor:
+ * the torso is then measured whichever way it points, so someone in a plank or
+ * a downward dog doesn't seem to shrink and get dropped.
  */
-export function measure(raw) {
+export function measure(raw, floorAspect = 0) {
   const ls = raw[LM.LEFT_SHOULDER], rs = raw[LM.RIGHT_SHOULDER];
   const lh = raw[LM.LEFT_HIP], rh = raw[LM.RIGHT_HIP];
   const cx = 1 - (ls.x + rs.x) / 2, cy = (ls.y + rs.y) / 2;
   let size = Math.hypot(ls.x - rs.x, ls.y - rs.y);
   if (Math.min(lh.visibility ?? 1, rh.visibility ?? 1) > 0.5) size = Math.max(size, ((lh.y + rh.y) / 2 - cy) * 0.8);
+  if (floorAspect) size = Math.max(size, 0.8 * Math.hypot((lh.x + rh.x - ls.x - rs.x) / 2 * floorAspect, (lh.y + rh.y) / 2 - cy));
   return { cx, cy, size: Math.max(0.01, size) };
 }
 

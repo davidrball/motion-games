@@ -43,12 +43,13 @@ export const SONGS = {
   run:     { bpm: 138, key: 57, scale: MINOR, chords: [0, 5, 2, 6], seed: 19, lead: 'square',   drums: 'gallop', bass: 'drive',  pad: 'stab', vol: 1.2 },
   dance:   { bpm: 120, key: 60, scale: MAJOR, chords: [0, 5, 1, 4], seed: 31, lead: 'square',   drums: 'dance',  bass: 'octave', pad: 'stab', vol: 0.8 },
   learn:   { bpm: 84,  key: 60, scale: MAJOR, chords: [0, 3, 0, 4], seed: 3,  lead: 'sine',     drums: 'none',   bass: 'soft',   pad: 'arp',  vol: 0.55, calm: true },
+  yoga:    { bpm: 60,  key: 57, scale: MAJOR, chords: [0, 3, 0, 4], seed: 8,  lead: 'sine',     drums: 'none',   bass: 'soft',   pad: 'arp',  vol: 0.45, calm: true },
 };
 
 /** Which song each screen plays when it opens. Games not listed get 'play'. */
 export const SCENE_SONGS = {
   menu: 'menu', fruit: 'fruit', goalie: 'goalie', bubbles: 'bubbles', run: 'run', hockey: 'run', scuba: 'bubbles',
-  spell: 'learn', numbers: 'learn', sounds: 'learn', freeze: 'dance', jungle: 'dance', credits: 'menu', check: null,
+  spell: 'learn', numbers: 'learn', sounds: 'learn', freeze: 'dance', yoga: 'yoga', jungle: 'dance', credits: 'menu', check: null,
 };
 
 const DRUMS = {   // k = kick, s = snare, h = hi-hat, one character per 16th note
@@ -81,6 +82,7 @@ export const TRACKS = {
   run:     { file: 'run-amok.ogg', title: 'Run Amok' },
   learn:   { file: 'wallpaper.ogg', title: 'Wallpaper', vol: 0.6 },   // quieter under the talking games
   dance:   { file: 'monkeys-spinning-monkeys.ogg', title: 'Monkeys Spinning Monkeys' },
+  yoga:    { file: 'meditation-impromptu-01.ogg', title: 'Meditation Impromptu 01', vol: 0.6 },   // quiet under the voice
   play:    { file: 'pixel-peeker-polka.ogg', title: 'Pixel Peeker Polka - faster' },
 };
 export const MUSIC_CREDIT = { artist: 'Kevin MacLeod (incompetech.com)', license: 'Licensed under Creative Commons: By Attribution 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' };

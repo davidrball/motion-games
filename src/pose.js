@@ -134,6 +134,7 @@ export class PoseTracker {
     this.lock = new PlayerLock();   // who the players are (see lock.js)
     this.candidates = [];      // everyone MediaPipe saw this frame, players or not (mirrored, unsmoothed)
     this.maxPlayers = 1;
+    this.floorPoses = false;   // yoga: bodies can be sideways or upside down, so don't throw those frames away
     this.slots = [];           // one per tracked person, kept stable across frames
     this.lastVideoTime = -1;
     this.pose = null;          // the main player's smoothed pose (or null)
@@ -246,8 +247,8 @@ export class PoseTracker {
     // Impossible poses (torso sideways or upside down) are dropped before
     // anything else sees them, so they can't move the lock-on anchors either.
     const aspect = v.videoWidth / v.videoHeight;
-    const seen = (result.landmarks || []).map((raw, i) => ({ raw, world: result.worldLandmarks?.[i] || null, ...measure(raw) }));
-    const everyone = seen.filter((d) => plausibleTorso(d.raw, aspect));
+    const seen = (result.landmarks || []).map((raw, i) => ({ raw, world: result.worldLandmarks?.[i] || null, ...measure(raw, this.floorPoses ? aspect : 0) }));
+    const everyone = this.floorPoses ? seen : seen.filter((d) => plausibleTorso(d.raw, aspect));
     this.rejected += seen.length - everyone.length;
     // Only re-detect when a player is missing because of it. Someone lying on
     // the sofa in the background is rejected every frame, but shouldn't cause
