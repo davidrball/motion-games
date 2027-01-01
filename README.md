@@ -254,3 +254,5 @@ Plain JavaScript modules, no build step. Everything needed is in the repo, so it
 10. ✅ Tennis: rally with the fox
 11. ✅ Scuba: swim round a reef with your own arms
 12. ✅ Jungle: an obstacle course of running, vines, a cliff and a river
+
+Parked for later: a real **Boxing** game with the raccoon holding the punching pads. See [IDEAS.md](IDEAS.md).
