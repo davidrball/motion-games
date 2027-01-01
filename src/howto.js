@@ -19,6 +19,7 @@ export const HOWTO = {
   plane: { text: ['Arms out,', 'tilt to fly!'], say: 'Put your arms out like wings! Tilt them to fly the plane!', demo: 'fly' },
   scuba: { text: ['Swim with', 'your arms!'], say: "Let's go diving! Swim with your arms, and lean to turn! Arms up to go up!", demo: 'swim' },
   jungle: { text: ['Run, jump,', 'grab vines!'], say: "Let's run through the jungle! Jump, duck and lean. Then grab the vines, one arm and then the other! And swim!", demo: 'vine' },
+  playground: { text: ['Climb, jump', 'and slide!'], say: "Let's go to the playground! Climb with your arms, jump, and slide! Do what the fox does!", demo: 'climb' },
   spell: { text: ['Carry the', 'letters!'], say: "Let's spell! Hold a letter and carry it to its place.", demo: 'carry', prop: '🔤' },
   numbers: { text: ['Carry the', 'answer!'], say: "Let's count! Hold the right number and carry it to the box.", demo: 'carry', prop: '🔢' },
   sounds: { text: ['Carry the', 'picture!'], say: "Let's find first sounds! Carry the right picture to the letter.", demo: 'carry', prop: '🐝' },
@@ -84,6 +85,13 @@ const DEMOS = {
     const c = t % 5, hop = c > 0.4 && c < 1 ? Math.sin(((c - 0.4) / 0.6) * Math.PI) * 60 : 0, k = smooth((c - 1.4) / 0.3) * (1 - smooth((c - 4.6) / 0.3)), s = Math.sin((c - 1.4) * Math.PI * 2 / 1.6);
     const reach = (up) => mix([88, -75], [108, -310], k * smooth((up + 0.5) / 1)), side = s > 0 ? 1 : -1;
     return { pose: [left(reach(-s)), reach(s)], lean: k * s * 0.08, y: -hop, mood: hop || k ? 'joy' : 'happy', props: k > 0.5 ? [['🌿', side * 122, -335, 32, Math.min(1, Math.abs(s) * 2)]] : [] };
+  },
+  climb(t) {
+    // Up the ladder, one paw and then the other, a jump, and then arms out along the beam.
+    const c = t % 6.4;
+    if (c < 3.2) { const s = 0.5 - Math.cos(c * Math.PI * 2 / 1.6) / 2, up = [60, -300], low = [75, -150]; return { pose: [left(mix(low, up, 1 - s)), mix(low, up, s)], y: -c * 9, mood: 'happy', props: [['⬆️', s > 0.5 ? 165 : -165, -330, 32]] }; }
+    if (c < 4.4) { const j = Math.sin(Math.min(1, (c - 3.2) / 0.9) * Math.PI); return { pose: 'cheer', y: -j * 95, mood: 'joy', props: [['⬆️', -165, -330, 32], ['⬆️', 165, -330, 32]] }; }
+    const wob = Math.sin(c * 4), paw = [165, -125]; return { pose: [left(paw), paw], lean: wob * 0.1, mood: 'wow', props: [['⬅️', -215, -190, 28], ['➡️', 215, -190, 28]] };
   },
   carry(t, prop) {
     const c = t % 2.8, k = smooth((c - 0.5) / 1.2), placed = c > 1.8;
